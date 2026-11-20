@@ -1,0 +1,6 @@
+[submodule "be"]
+	path = be
+	url = https://github.com/nashirabbash/simrs-be.git
+[submodule "web"]
+	path = web
+	url = https://github.com/nashirabbash/simrs-web.git

@@ -1,0 +1,1558 @@
+openapi: 3.0.3
+info:
+  title: Hospital Equipment Management API
+  version: 1.0.0
+  description: Draft wire contract. Same-origin browser API; institutional and production validation remain pending.
+servers:
+  - url: /api/v1
+    description: Same-origin API base
+security:
+  - sessionCookie: []
+tags:
+  - name: Authentication
+  - name: Accounts
+  - name: Offline reports
+  - name: Reports
+  - name: Inventory
+  - name: Organization
+  - name: Schedules
+  - name: Loans
+  - name: Vendor service
+  - name: Files and documents
+  - name: Notifications
+  - name: Administration
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      operationId: registerAccount
+      security: []
+      x-permissions: Public; Origin, rate limit and CAPTCHA required
+      summary: Create account using employee activation code
+      parameters: [{$ref: '#/components/parameters/OriginHeader'}]
+      requestBody: {$ref: '#/components/requestBodies/Register'}
+      responses:
+        '201': {$ref: '#/components/responses/AccountCreated'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Validation'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /auth/activate:
+    post:
+      tags: [Authentication]
+      operationId: activateAccount
+      security: []
+      x-permissions: Public; Origin, rate limit required
+      summary: Consume one-time account activation code
+      parameters: [{$ref: '#/components/parameters/OriginHeader'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Activation'}
+            examples: {activation: {value: {employeeNumber: 'EMP-0042', activationCode: 'synthetic-code', password: 'Synthetic passphrase 42'}}}
+      responses:
+        '200': {$ref: '#/components/responses/AccountCreated'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Validation'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      security: []
+      x-permissions: Public; Origin, CAPTCHA after repeated failures, account/IP rate limits
+      summary: Authenticate and issue secure session cookie
+      parameters: [{$ref: '#/components/parameters/OriginHeader'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Login'}
+            examples: {login: {value: {username: 'clinician.demo', password: 'Synthetic passphrase 42', captchaToken: 'synthetic-captcha'}}}
+      responses:
+        '200':
+          description: Session created; cookie is Secure, HttpOnly, SameSite=Lax, Path=/, no Domain.
+          headers: {Set-Cookie: {schema: {type: string}, description: "Opaque __Host-simrs_session cookie."}, Cache-Control: {schema: {type: string}, example: no-store}}
+          content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logout
+      x-permissions: Any authenticated account; current session
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      responses:
+        '204': {description: "Session revoked; client erases in-memory queue key and private cache."}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /auth/me:
+    get:
+      tags: [Authentication]
+      operationId: getCurrentAccount
+      x-permissions: Any authenticated account; own account only
+      responses:
+        '200': {description: "Current principal, roles and active status.", content: {application/json: {schema: {$ref: '#/components/schemas/Account'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /auth/password:
+    put:
+      tags: [Authentication]
+      operationId: changeOwnPassword
+      x-permissions: Any authenticated account; own account; temporary-password accounts may only change password
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ChangePassword'}}}
+      responses:
+        '204': {description: "Password changed; old sessions revoked except current session."}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Validation'}
+  /auth/offline-queue/unlock:
+    post:
+      tags: [Authentication]
+      operationId: unlockOwnOfflineQueue
+      x-permissions: Any active authenticated owner; own account queue only; revalidate current employment/role status
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/QueueUnlock'}}}
+      responses:
+        '200': {description: "Wrapped account queue key material; never returns master key.", content: {application/json: {schema: {$ref: '#/components/schemas/QueueKey'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /accounts:
+    post:
+      tags: [Accounts]
+      operationId: adminCreateAccount
+      x-permissions: Admin; employee must exist in controlled employee projection; no HR/employee refresh API
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AdminAccountCreate'}}}}
+      responses:
+        '201': {description: "Account created; temporary password delivered through a separately governed confidential internal channel.", content: {application/json: {schema: {$ref: '#/components/schemas/Account'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Validation'}
+    get:
+      tags: [Accounts]
+      operationId: listAccounts
+      x-permissions: Admin; hospital-wide account directory
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}, {name: q, in: query, schema: {type: string, maxLength: 120}}, {name: active, in: query, schema: {type: boolean}}]
+      responses:
+        '200': {$ref: '#/components/responses/AccountPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /accounts/{accountId}:
+    parameters: [{$ref: '#/components/parameters/AccountId'}]
+    patch:
+      tags: [Accounts]
+      operationId: updateAccount
+      x-permissions: Admin; hospital-wide, editable contact and active status only; role/stase derive from controlled employee projection
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AccountUpdate'}}}}
+      responses:
+        '200': {description: "Updated account.", content: {application/json: {schema: {$ref: '#/components/schemas/Account'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    get:
+      tags: [Accounts]
+      operationId: getAccount
+      x-permissions: Admin; hospital-wide account record
+      responses:
+        '200': {description: "Account.", content: {application/json: {schema: {$ref: '#/components/schemas/Account'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /accounts/{accountId}/temporary-password:
+    parameters: [{$ref: '#/components/parameters/AccountId'}]
+    post:
+      tags: [Accounts]
+      operationId: resetAccountPassword
+      x-permissions: Admin; one account; preserve queued ciphertext/key recovery; temporary password expires after 24 hours and forces change
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      responses:
+        '202': {description: "Reset initiated; delivery through approved confidential internal channel is outside this API.", content: {application/json: {schema: {$ref: '#/components/schemas/OperationAccepted'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /offline/report-submissions:
+    post:
+      tags: [Offline reports]
+      operationId: createReportSubmission
+      x-permissions: Clinician; own submission only; known asset; file intents do not create report or notification
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SubmissionCreate'}}}}
+      responses:
+        '201': {description: "Staged submission manifest created.", content: {application/json: {schema: {$ref: '#/components/schemas/Submission'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Validation'}
+    get:
+      tags: [Offline reports]
+      operationId: listOwnReportSubmissions
+      x-permissions: Clinician; own submissions only
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses:
+        '200': {$ref: '#/components/responses/SubmissionPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /offline/report-submissions/{submissionId}:
+    parameters: [{$ref: '#/components/parameters/SubmissionId'}]
+    get:
+      tags: [Offline reports]
+      operationId: getReportSubmissionStatus
+      x-permissions: Clinician; original owner only; authoritative accepted/absent/staged reconciliation
+      responses:
+        '200': {description: "Submission status with accepted report acknowledgement if finalized.", content: {application/json: {schema: {$ref: '#/components/schemas/SubmissionStatus'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [Offline reports]
+      operationId: replaceReportSubmissionManifest
+      x-permissions: Clinician; original owner; only before accepted; expected revision required
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SubmissionReplace'}}}}
+      responses:
+        '200': {description: "Manifest revision replaced; never alters accepted report.", content: {application/json: {schema: {$ref: '#/components/schemas/Submission'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [Offline reports]
+      operationId: discardUnacceptedSubmission
+      x-permissions: Clinician; original owner; only after authoritative non-accepted status
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      responses:
+        '204': {description: "Unaccepted staging intent discarded."}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /offline/report-submissions/{submissionId}/files:
+    parameters: [{$ref: '#/components/parameters/SubmissionId'}]
+    post:
+      tags: [Offline reports]
+      operationId: initiateSubmissionFileUpload
+      x-permissions: Clinician; original owner; report photo only; staging submission must not be accepted
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/FileIntent'}}}}
+      responses:
+        '201': {description: "Private upload initiation. Stream bytes via returned authenticated API path; 100000000 bytes maximum.", content: {application/json: {schema: {$ref: '#/components/schemas/UploadIntent'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMedia'}
+  /offline/report-submissions/{submissionId}/finalize:
+    parameters: [{$ref: '#/components/parameters/SubmissionId'}]
+    post:
+      tags: [Offline reports]
+      operationId: finalizeReportSubmission
+      x-permissions: Clinician; original owner; all manifest photos must be clean; clientSubmissionId and canonical payload hash permanently bind successful finalization
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/FinalizeSubmission'}}}}
+      responses:
+        '201': {description: "Accepted report acknowledgement; persist acceptedReportId and canonical hash locally before removing queue payload.", content: {application/json: {schema: {$ref: '#/components/schemas/AcceptedReport'}}}}
+        '200': {description: "Identical retry returns original report acknowledgement without reapplying state.", content: {application/json: {schema: {$ref: '#/components/schemas/AcceptedReport'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Validation'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /reports:
+    post:
+      tags: [Reports]
+      operationId: createReport
+      x-permissions: Clinician; own report, known asset; system-origin damage report is created only by administrative loan return workflow
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReportCreate'}}}}
+      responses:
+        '201': {description: "Report created.", content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Validation'}
+    get:
+      tags: [Reports]
+      operationId: listReports
+      x-permissions: Admin hospital-wide; clinician own; technician technical metadata only; photos additionally require reporter/admin/current assignee or active explicit grant
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}, {name: status, in: query, schema: {$ref: '#/components/schemas/ReportStatus'}}, {name: assetId, in: query, schema: {$ref: '#/components/schemas/UUID'}}, {name: from, in: query, schema: {type: string, format: date}}, {name: to, in: query, schema: {type: string, format: date}}]
+      responses:
+        '200': {$ref: '#/components/responses/ReportPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /reports/{reportId}:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    get:
+      tags: [Reports]
+      operationId: getReport
+      x-permissions: Admin; original reporter; assigned technician; technicians otherwise limited to non-sensitive technical record; unassigned technician does not receive photos; inaccessible report is 404
+      responses:
+        '200': {description: "Authorized report projection.", headers: {Cache-Control: {schema: {type: string}, example: no-store}}, content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      tags: [Reports]
+      operationId: reviewReport
+      x-permissions: Admin; hospital-wide; own workflow state and assignment; requires expectedVersion
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReportReview'}}}}
+      responses:
+        '200': {description: "Report reviewed and optionally assigned.", content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Validation'}
+  /reports/{reportId}/reassignment:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    post:
+      tags: [Reports]
+      operationId: reassignReport
+      x-permissions: Admin; hospital-wide; reason and expectedVersion required; audit previous/new assignee
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Reassign'}}}}
+      responses:
+        '200': {description: "Reassigned.", content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /reports/{reportId}/rejection:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    post:
+      tags: [Reports]
+      operationId: rejectReport
+      x-permissions: Admin; reporter may withdraw separately; rejection clears only this report's hold
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses:
+        '200': {description: "Rejected report.", content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /reports/{reportId}/withdrawal-requests:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    post:
+      tags: [Reports]
+      operationId: requestReportWithdrawal
+      x-permissions: Original reporter; own report only; no report deletion or automatic hold release
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses:
+        '201': {description: "Withdrawal request recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/Withdrawal'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    get:
+      tags: [Reports]
+      operationId: listReportWithdrawalRequests
+      x-permissions: Admin; report-scoped
+      responses:
+        '200': {description: "Withdrawal requests.", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Withdrawal'}}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /reports/{reportId}/withdrawal-requests/{requestId}/decision:
+    parameters: [{$ref: '#/components/parameters/ReportId'}, {name: requestId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Reports]
+      operationId: decideReportWithdrawal
+      x-permissions: Admin; report-scoped; reason and expectedVersion required; preserve report history and holds
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/WithdrawalDecision'}}}}
+      responses:
+        '200': {description: "Decision recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/Withdrawal'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /reports/{reportId}/duplicate:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    post:
+      tags: [Reports]
+      operationId: attachDuplicateReport
+      x-permissions: Admin; report-scoped; same asset and incident; link flattened to primary
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/DuplicateAttach'}}}}
+      responses:
+        '200': {description: "Duplicate attached.", content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /reports/{reportId}/duplicate-detachment:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    post:
+      tags: [Reports]
+      operationId: detachDuplicateReport
+      x-permissions: Admin; attached report only; reason required; detached report returns to reviewed
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses:
+        '200': {description: "Detached report.", content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /reports/{reportId}/reopen:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    post:
+      tags: [Reports]
+      operationId: reopenReport
+      x-permissions: Admin; erroneous/incomplete closure only; new incidents require separate report linked with relatedReportId
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses:
+        '200': {description: "Reopened to reviewed state.", content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /reports/{reportId}/tasks:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    get:
+      tags: [Reports]
+      operationId: listReportTasks
+      x-permissions: Admin; reporter for own report; assigned technician; technicians receive no attached sensitive photo URLs
+      responses:
+        '200': {description: "Tasks.", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Task'}}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tasks/{taskId}/progress:
+    parameters: [{$ref: '#/components/parameters/TaskId'}]
+    put:
+      tags: [Reports]
+      operationId: updateAssignedTaskProgress
+      x-permissions: Assigned accountable technician only; cannot update asset location; fitness only for assigned task; findings are task-scoped
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TaskProgress'}}}}
+      responses:
+        '200': {description: "Task progress updated.", content: {application/json: {schema: {$ref: '#/components/schemas/Task'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /tasks/{taskId}/findings:
+    parameters: [{$ref: '#/components/parameters/TaskId'}]
+    post:
+      tags: [Reports]
+      operationId: recordTaskFinding
+      x-permissions: Assigned accountable technician only; technical finding and optional fitness assessment; no general asset write
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/FindingCreate'}}}}
+      responses:
+        '201': {description: "Finding recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/Finding'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /tasks/{taskId}/assignment:
+    parameters: [{$ref: '#/components/parameters/TaskId'}]
+    put:
+      tags: [Reports]
+      operationId: assignUnassignedTask
+      x-permissions: Admin; task-scoped; unassigned post-return inspection or rediscovery task only; technician must be active
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TaskAssignment'}}}}
+      responses: {'200': {description: "Task assigned.", content: {application/json: {schema: {$ref: '#/components/schemas/Task'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Validation'}}
+  /reports/{reportId}/administrative-followup:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    post:
+      tags: [Reports]
+      operationId: recordAdministrativeFollowup
+      x-permissions: Admin; report-scoped; records actual completed external followup/evidence, not merely a decision
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AdminFollowup'}}}}
+      responses:
+        '201': {description: "Administrative followup recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/Followup'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /assets:
+    get:
+      tags: [Inventory]
+      operationId: listAssets
+      x-permissions: Any active account; hospital inventory projection; restricted employee/contact and report data excluded
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}, {name: category, in: query, schema: {type: string, enum: [medical, supporting]}}, {name: lifecycle, in: query, schema: {type: string, enum: [active, inactive, disposed]}}, {name: responsibleUnitId, in: query, schema: {$ref: '#/components/schemas/UUID'}}, {name: usingUnitId, in: query, schema: {$ref: '#/components/schemas/UUID'}}, {name: roomId, in: query, schema: {$ref: '#/components/schemas/UUID'}}, {name: fitness, in: query, schema: {$ref: '#/components/schemas/Fitness'}}, {name: q, in: query, schema: {type: string, maxLength: 120}}]
+      responses:
+        '200': {$ref: '#/components/responses/AssetPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [Inventory]
+      operationId: createAsset
+      x-permissions: Admin; hospital-wide; name and category required; initially incomplete asset allowed; inventory UUID permanent
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AssetCreate'}}}}
+      responses:
+        '201': {description: "Created asset.", content: {application/json: {schema: {$ref: '#/components/schemas/Asset'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Validation'}
+  /assets/{assetId}:
+    parameters: [{$ref: '#/components/parameters/AssetId'}]
+    get:
+      tags: [Inventory]
+      operationId: getAsset
+      x-permissions: Any active account; shared inventory fields; sensitive histories/photos separately authorized
+      responses:
+        '200': {description: "Asset with version.", headers: {Cache-Control: {schema: {type: string}, example: no-store}}, content: {application/json: {schema: {$ref: '#/components/schemas/Asset'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Inventory]
+      operationId: updateAsset
+      x-permissions: Admin; hospital-wide asset; identity/org ownership fields only; no technical fitness edits
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AssetUpdate'}}}}
+      responses:
+        '200': {description: "Updated asset.", content: {application/json: {schema: {$ref: '#/components/schemas/Asset'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /assets/{assetId}/lifecycle:
+    parameters: [{$ref: '#/components/parameters/AssetId'}]
+    put:
+      tags: [Inventory]
+      operationId: changeAssetLifecycle
+      x-permissions: Admin; hospital-wide; disposed terminal; reason and expectedVersion required; unresolved loans/services and reservations block disposal
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LifecycleChange'}}}}
+      responses:
+        '200': {description: "Lifecycle changed.", content: {application/json: {schema: {$ref: '#/components/schemas/Asset'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /assets/{assetId}/qr:
+    parameters: [{$ref: '#/components/parameters/AssetId'}]
+    get:
+      tags: [Inventory]
+      operationId: getAssetQrPayload
+      x-permissions: Any active account; QR contains permanent inventory UUID only
+      responses:
+        '200': {description: "QR payload.", content: {application/json: {schema: {$ref: '#/components/schemas/QrPayload'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /assets/{assetId}/history:
+    parameters: [{$ref: '#/components/parameters/AssetId'}, {$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+    get:
+      tags: [Inventory]
+      operationId: listAssetHistory
+      x-permissions: Any active account; only role-authorized asset events; technical history may be broader for technicians but never includes report photos without independent photo ACL
+      responses:
+        '200': {description: "Paginated authorized history.", content: {application/json: {schema: {$ref: '#/components/schemas/HistoryPage'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /stases:
+    get:
+      tags: [Organization]
+      operationId: listStases
+      x-permissions: Any authenticated account; active hierarchy and permitted historical labels
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/StasePage'}, '401': {$ref: '#/components/responses/Unauthorized'}}
+    post:
+      tags: [Organization]
+      operationId: createStase
+      x-permissions: Admin; hospital-wide
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NamedCreate'}}}}
+      responses: {'201': {description: "Created stase.", content: {application/json: {schema: {$ref: '#/components/schemas/OrganizationUnit'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /stases/{staseId}:
+    parameters: [{name: staseId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    patch:
+      tags: [Organization]
+      operationId: updateStase
+      x-permissions: Admin; hospital-wide; inactive stase may remain linked to historical employees and rooms
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NamedUpdate'}}}}
+      responses: {'200': {description: "Updated stase.", content: {application/json: {schema: {$ref: '#/components/schemas/OrganizationUnit'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /head-appointments:
+    get:
+      tags: [Organization]
+      operationId: listHeadAppointments
+      x-permissions: Admin; hospital-wide management-approved appointment register
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {description: "Appointment page.", content: {application/json: {schema: {$ref: '#/components/schemas/AppointmentPage'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+    post:
+      tags: [Organization]
+      operationId: recordHeadAppointment
+      x-permissions: Admin; records external management decision with evidence and effective period; no self-approval is implied
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AppointmentCreate'}}}}
+      responses: {'201': {description: "Appointment recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/HeadAppointment'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Validation'}}
+  /head-appointments/{appointmentId}/revocation:
+    parameters: [{name: appointmentId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Organization]
+      operationId: revokeHeadAppointment
+      x-permissions: Admin; appointment-scoped; reason and expectedVersion required
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses: {'200': {description: "Appointment revoked.", content: {application/json: {schema: {$ref: '#/components/schemas/HeadAppointment'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loan-mandates:
+    get:
+      tags: [Loans]
+      operationId: listLoanMandates
+      x-permissions: Admin hospital-wide; employee may view own mandate summary
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {description: "Mandate page.", content: {application/json: {schema: {$ref: '#/components/schemas/MandatePage'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+    post:
+      tags: [Loans]
+      operationId: recordLoanMandate
+      x-permissions: Admin; management-authorized employee, stase and period; self-recorded mandate requires supporting evidence
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MandateCreate'}}}}
+      responses: {'201': {description: "Mandate recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/LoanMandate'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Validation'}}
+  /loan-mandates/{mandateId}/revocation:
+    parameters: [{name: mandateId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Loans]
+      operationId: revokeLoanMandate
+      x-permissions: Admin; mandate-scoped; reason and expectedVersion required
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses: {'200': {description: "Mandate revoked.", content: {application/json: {schema: {$ref: '#/components/schemas/LoanMandate'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /buildings/{buildingId}:
+    parameters: [{name: buildingId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    patch:
+      tags: [Organization]
+      operationId: updateBuilding
+      x-permissions: Admin; building-scoped; cannot deactivate while active floors remain
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NamedUpdate'}}}}
+      responses: {'200': {description: "Building updated.", content: {application/json: {schema: {$ref: '#/components/schemas/OrganizationUnit'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /buildings:
+    get:
+      tags: [Organization]
+      operationId: listBuildings
+      x-permissions: Any authenticated account
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/BuildingPage'}, '401': {$ref: '#/components/responses/Unauthorized'}}
+    post:
+      tags: [Organization]
+      operationId: createBuilding
+      x-permissions: Admin; hospital-wide
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NamedCreate'}}}}
+      responses: {'201': {description: "Building created.", content: {application/json: {schema: {$ref: '#/components/schemas/OrganizationUnit'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /buildings/{buildingId}/floors:
+    parameters: [{name: buildingId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    get:
+      tags: [Organization]
+      operationId: listFloors
+      x-permissions: Any authenticated account; building-scoped
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/FloorPage'}, '401': {$ref: '#/components/responses/Unauthorized'}, '404': {$ref: '#/components/responses/NotFound'}}
+    post:
+      tags: [Organization]
+      operationId: createFloor
+      x-permissions: Admin; building-scoped; parent must be active
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/FloorCreate'}}}}
+      responses: {'201': {description: "Floor created.", content: {application/json: {schema: {$ref: '#/components/schemas/Floor'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /floors/{floorId}:
+    parameters: [{name: floorId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    patch:
+      tags: [Organization]
+      operationId: updateFloor
+      x-permissions: Admin; floor-scoped; cannot deactivate while active rooms remain
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NamedUpdate'}}}}
+      responses: {'200': {description: "Floor updated.", content: {application/json: {schema: {$ref: '#/components/schemas/Floor'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /floors/{floorId}/rooms:
+    parameters: [{name: floorId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    get:
+      tags: [Organization]
+      operationId: listRooms
+      x-permissions: Any authenticated account; floor-scoped
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/RoomPage'}, '401': {$ref: '#/components/responses/Unauthorized'}, '404': {$ref: '#/components/responses/NotFound'}}
+    post:
+      tags: [Organization]
+      operationId: createRoom
+      x-permissions: Admin; floor-scoped; room must belong to exactly one stase
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RoomCreate'}}}}
+      responses: {'201': {description: "Room created.", content: {application/json: {schema: {$ref: '#/components/schemas/Room'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /rooms/{roomId}:
+    parameters: [{name: roomId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    patch:
+      tags: [Organization]
+      operationId: updateRoom
+      x-permissions: Admin; room-scoped; disable only after assets moved and children disabled; preserve historical location snapshots
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RoomUpdate'}}}}
+      responses: {'200': {description: "Updated room.", content: {application/json: {schema: {$ref: '#/components/schemas/Room'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /vendors:
+    get:
+      tags: [Organization]
+      operationId: listVendors
+      x-permissions: Admin and technician; vendors have no accounts
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/VendorPage'}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+    post:
+      tags: [Organization]
+      operationId: createVendor
+      x-permissions: Admin; hospital-wide
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/VendorCreate'}}}}
+      responses: {'201': {description: "Vendor record.", content: {application/json: {schema: {$ref: '#/components/schemas/Vendor'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /vendors/{vendorId}:
+    parameters: [{name: vendorId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    patch:
+      tags: [Organization]
+      operationId: updateVendor
+      x-permissions: Admin; hospital-wide; version required
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/VendorUpdate'}}}}
+      responses: {'200': {description: "Updated vendor.", content: {application/json: {schema: {$ref: '#/components/schemas/Vendor'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /assets/{assetId}/vendor-services:
+    parameters: [{$ref: '#/components/parameters/AssetId'}]
+    get:
+      tags: [Vendor service]
+      operationId: listVendorServices
+      x-permissions: Admin hospital-wide; technician service task-related; others see asset summary only
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/VendorServicePage'}, '401': {$ref: '#/components/responses/Unauthorized'}, '404': {$ref: '#/components/responses/NotFound'}}
+    post:
+      tags: [Vendor service]
+      operationId: requestVendorService
+      x-permissions: Technician; assigned report task or schedule activity scoped to asset; vendor has no account
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/VendorServiceCreate'}}}}
+      responses: {'201': {description: "Requested vendor service.", content: {application/json: {schema: {$ref: '#/components/schemas/VendorService'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /vendor-services/{serviceId}/external-approval:
+    parameters: [{$ref: '#/components/parameters/ServiceId'}]
+    post:
+      tags: [Vendor service]
+      operationId: recordVendorExternalApproval
+      x-permissions: Admin; records externally obtained Head IPSRS decision; approver identity, time, channel and reference required
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ExternalApproval'}}}}
+      responses: {'200': {description: "Approval recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/VendorService'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /vendor-services/{serviceId}/outbound:
+    parameters: [{$ref: '#/components/parameters/ServiceId'}]
+    post:
+      tags: [Vendor service]
+      operationId: recordVendorOutbound
+      x-permissions: Admin; departure movement record; active clinical loan must be physically returned
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Outbound'}}}}
+      responses: {'200': {description: "Outbound recorded; vendor receipt is not asserted.", content: {application/json: {schema: {$ref: '#/components/schemas/VendorService'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /vendor-services/{serviceId}/return:
+    parameters: [{$ref: '#/components/parameters/ServiceId'}]
+    post:
+      tags: [Vendor service]
+      operationId: recordVendorReturn
+      x-permissions: Admin; actual returned movement only; inspection required before loan eligibility
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ServiceReturn'}}}}
+      responses: {'200': {description: "Returned and inspection task created or linked.", content: {application/json: {schema: {$ref: '#/components/schemas/VendorService'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /vendor-services/{serviceId}/correction:
+    parameters: [{$ref: '#/components/parameters/ServiceId'}]
+    post:
+      tags: [Vendor service]
+      operationId: correctVendorOutboundRecord
+      x-permissions: Admin; outbound service only; reason and verified actual location required; audited correction, not false return
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OutboundCorrection'}}}}
+      responses: {'200': {description: "Corrected record with original event retained.", content: {application/json: {schema: {$ref: '#/components/schemas/VendorService'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /assets/{assetId}/schedules:
+    parameters: [{$ref: '#/components/parameters/AssetId'}]
+    get:
+      tags: [Schedules]
+      operationId: listSchedules
+      x-permissions: Any active account; schedule summary; authorized technical detail
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/SchedulePage'}, '401': {$ref: '#/components/responses/Unauthorized'}}
+    post:
+      tags: [Schedules]
+      operationId: createSchedule
+      x-permissions: Technician; explicit responsible technician; source evidence required; inactive until admin approval
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ScheduleCreate'}}}}
+      responses: {'201': {description: "Proposed schedule.", content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /schedules/{scheduleId}/proposals:
+    parameters: [{$ref: '#/components/parameters/ScheduleId'}]
+    post:
+      tags: [Schedules]
+      operationId: proposeScheduleChange
+      x-permissions: Technician; schedule-scoped; old approved schedule remains binding until approval
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ScheduleProposal'}}}}
+      responses: {'201': {description: "Proposal recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/Proposal'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /schedule-proposals/{proposalId}/decision:
+    parameters: [{name: proposalId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Schedules]
+      operationId: decideScheduleProposal
+      x-permissions: Admin; proposal-scoped; evidence and expectedVersion; verify applicable policy before approval
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProposalDecision'}}}}
+      responses: {'200': {description: "Decision recorded.", content: {application/json: {schema: {$ref: '#/components/schemas/Proposal'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /schedules/{scheduleId}/results:
+    parameters: [{$ref: '#/components/parameters/ScheduleId'}]
+    post:
+      tags: [Schedules]
+      operationId: recordScheduleResult
+      x-permissions: Any technician; schedule-scoped; result evidence and actual performed date required; fitness only through assigned task
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ScheduleResultCreate'}}}}
+      responses: {'201': {description: "Result recorded; failed calibration does not renew certificate or clear hold.", content: {application/json: {schema: {$ref: '#/components/schemas/ScheduleResult'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /assets/{assetId}/loans:
+    parameters: [{$ref: '#/components/parameters/AssetId'}]
+    get:
+      tags: [Loans]
+      operationId: listAssetLoans
+      x-permissions: Admin hospital-wide; requester and custodian own loans; other users receive authorized summary only
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/LoanPage'}, '401': {$ref: '#/components/responses/Unauthorized'}}
+    post:
+      tags: [Loans]
+      operationId: requestLoan
+      x-permissions: Any active employee for own active or explicitly mandated borrowing stase; independent of primary role; no personal borrowing; eligible unit and asset checks
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoanRequest'}}}}
+      responses: {'201': {description: "Request routed; no booking until final approval.", content: {application/json: {schema: {$ref: '#/components/schemas/Loan'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/Validation'}}
+  /loans:
+    get:
+      tags: [Loans]
+      operationId: listLoans
+      x-permissions: Admin hospital-wide; employee own requests/custody; head-of-stase current using-unit route only
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}, {name: state, in: query, schema: {$ref: '#/components/schemas/LoanState'}}]
+      responses: {'200': {$ref: '#/components/responses/LoanPage'}, '401': {$ref: '#/components/responses/Unauthorized'}}
+  /loans/{loanId}:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    get:
+      tags: [Loans]
+      operationId: getLoan
+      x-permissions: Admin; requester/custodian; assigned route approver; otherwise inaccessible is 404
+      responses: {'200': {description: "Loan and scoped approval history.", content: {application/json: {schema: {$ref: '#/components/schemas/Loan'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '404': {$ref: '#/components/responses/NotFound'}}
+  /loans/{loanId}/unit-decision:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: decideUnitLoanApproval
+      x-permissions: Current head of stase for current using-unit stage only; step skipped only where requester is that approver; scoped route revalidated
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoanDecision'}}}}
+      responses: {'200': {description: "Loan route decision.", content: {application/json: {schema: {$ref: '#/components/schemas/Loan'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loans/{loanId}/final-decision:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: decideFinalLoanApproval
+      x-permissions: Admin; hospital-wide; requester/custodian cannot approve; requesting head-of-stase requires designated Head IPSRS; no ordinary-admin bypass if IPSRS official unavailable
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoanDecision'}}}}
+      responses: {'200': {description: "Final decision; approval reserves unique asset slot.", content: {application/json: {schema: {$ref: '#/components/schemas/Loan'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loans/{loanId}/no-show-cancellation:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: cancelLoanNoShow
+      x-permissions: Admin; reserved loan only; reason required; no automatic reservation expiry
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses: {'200': {description: "Cancelled reservation.", content: {application/json: {schema: {$ref: '#/components/schemas/Loan'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loans/{loanId}/handover:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: recordLoanHandover
+      x-permissions: Admin; reserved loan; recipient eligible for borrowing unit/mandate; records actual room and updates current using unit, not responsible unit
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Handover'}}}}
+      responses: {'200': {description: "Loan active.", content: {application/json: {schema: {$ref: '#/components/schemas/Loan'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loans/{loanId}/return:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: recordLoanReturn
+      x-permissions: Admin; active loan; records actual received room/condition and creates mandatory post-return inspection task; return closes loan immediately
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoanReturn'}}}}
+      responses: {'200': {description: "Returned; loan closed and asset blocked until assigned technician inspection assesses fit.", content: {application/json: {schema: {$ref: '#/components/schemas/LoanReturnResult'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loans/{loanId}/extensions:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: requestLoanExtension
+      x-permissions: Current custodian only; active loan; reason and proposed due time; no other loan fields change
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ExtensionRequest'}}}}
+      responses: {'201': {description: "Extension request; current due time unchanged.", content: {application/json: {schema: {$ref: '#/components/schemas/Extension'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loan-extensions/{extensionId}/decision:
+    parameters: [{name: extensionId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Loans]
+      operationId: decideLoanExtension
+      x-permissions: Admin; route may require current unit head then admin; re-evaluate route on unit change; old due remains until approved
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ExtensionDecision'}}}}
+      responses: {'200': {description: "Extension decision.", content: {application/json: {schema: {$ref: '#/components/schemas/Extension'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loans/{loanId}/loss:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: recordLoanLoss
+      x-permissions: Admin; active loan; marks loss_pending and holds asset
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses: {'200': {description: "Loss pending.", content: {application/json: {schema: {$ref: '#/components/schemas/Loan'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loans/{loanId}/loss-settlement:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: settleLoanLoss
+      x-permissions: Admin; loss_pending only; attached formal RS decision record mandatory; does not mark loan returned
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LossSettlement'}}}}
+      responses: {'200': {description: "Loss settled; asset remains unavailable until rediscovery, actual location and inspection.", content: {application/json: {schema: {$ref: '#/components/schemas/Loan'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /loans/{loanId}/rediscovery:
+    parameters: [{$ref: '#/components/parameters/LoanId'}]
+    post:
+      tags: [Loans]
+      operationId: recordLostAssetRediscovery
+      x-permissions: Admin; loss-settled loan; actual room, reason and expectedVersion; old loan never reopens; inspection required
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Rediscovery'}}}}
+      responses: {'200': {description: "Rediscovery recorded and inspection task created.", content: {application/json: {schema: {$ref: '#/components/schemas/LoanReturnResult'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /reports/{reportId}/photo-grants:
+    parameters: [{$ref: '#/components/parameters/ReportId'}]
+    post:
+      tags: [Files and documents]
+      operationId: grantReportPhotoAccess
+      x-permissions: Designated Head IPSRS only; one employee/report; expiry and reason required; outside assignment
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PhotoGrantCreate'}}}}
+      responses: {'201': {description: "Scoped grant.", content: {application/json: {schema: {$ref: '#/components/schemas/PhotoGrant'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}
+    get:
+      tags: [Files and documents]
+      operationId: listReportPhotoGrants
+      x-permissions: Admin and designated Head IPSRS; report-scoped
+      responses: {'200': {description: "Grants and status.", content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/PhotoGrant'}}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+  /photo-grants/{grantId}/revocation:
+    parameters: [{name: grantId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Files and documents]
+      operationId: revokeReportPhotoGrant
+      x-permissions: Designated Head IPSRS or granting admin; grant-scoped
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ReasonCommand'}}}}
+      responses: {'200': {description: "Revoked; online authorization denies subsequent reads.", content: {application/json: {schema: {$ref: '#/components/schemas/PhotoGrant'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}
+  /files/uploads:
+    post:
+      tags: [Files and documents]
+      operationId: initiateControlledFileUpload
+      x-permissions: Admin for document; authorized report owner for evidence; assigned technician for task evidence; entity-scoped
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/DocumentFileIntent'}}}}
+      responses: {'201': {description: "Private streaming upload intent; maximum 100000000 bytes; quarantine and scan before clean.", content: {application/json: {schema: {$ref: '#/components/schemas/UploadIntent'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '413': {$ref: '#/components/responses/PayloadTooLarge'}, '415': {$ref: '#/components/responses/UnsupportedMedia'}}
+  /uploads/{uploadId}/content:
+    parameters: [{name: uploadId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    put:
+      tags: [Files and documents]
+      operationId: streamPrivateUpload
+      x-permissions: Same authorized uploader and entity; authenticated streaming route; no static/public URL
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}, {name: Content-Length, in: header, required: true, schema: {type: integer, minimum: 1, maximum: 100000000}}, {name: Content-Digest, in: header, required: true, schema: {type: string, pattern: '^sha-256=:[A-Za-z0-9+/=]+:$'}}]
+      requestBody: {required: true, content: {application/pdf: {schema: {type: string, format: binary}}, image/jpeg: {schema: {type: string, format: binary}}, image/png: {schema: {type: string, format: binary}}, image/webp: {schema: {type: string, format: binary}}}}
+      responses: {'202': {description: "Uploaded to private quarantine; scanner result is separate state.", content: {application/json: {schema: {$ref: '#/components/schemas/FileRecord'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '413': {$ref: '#/components/responses/PayloadTooLarge'}, '415': {$ref: '#/components/responses/UnsupportedMedia'}, '503': {$ref: '#/components/responses/Unavailable'}}
+  /files/{fileId}/content:
+    parameters: [{$ref: '#/components/parameters/FileId'}]
+    get:
+      tags: [Files and documents]
+      operationId: downloadAuthorizedFile
+      x-permissions: Owner/link ACL checked on every read; report photos reporter/admin/current assignee or active grant; global technical history never grants photo access
+      responses: {'200': {description: "Authenticated no-store content stream; clean file only.", headers: {Cache-Control: {schema: {type: string}, example: no-store}, Content-Disposition: {schema: {type: string}}, ETag: {schema: {type: string}}}, content: {application/pdf: {schema: {type: string, format: binary}}, image/jpeg: {schema: {type: string, format: binary}}, image/png: {schema: {type: string, format: binary}}, image/webp: {schema: {type: string, format: binary}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}
+  /assets/{assetId}/documents:
+    parameters: [{$ref: '#/components/parameters/AssetId'}]
+    get:
+      tags: [Files and documents]
+      operationId: listAssetDocuments
+      x-permissions: Any active account for active effective document revisions; authorized version history per document ACL
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}]
+      responses: {'200': {$ref: '#/components/responses/DocumentPage'}, '401': {$ref: '#/components/responses/Unauthorized'}}
+    post:
+      tags: [Files and documents]
+      operationId: createAssetDocument
+      x-permissions: Admin; asset-scoped; PDF manual/SOP only; clean upload required
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/DocumentCreate'}}}}
+      responses: {'201': {description: "Document with effective revision.", content: {application/json: {schema: {$ref: '#/components/schemas/Document'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /documents/{documentId}/revisions:
+    parameters: [{name: documentId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Files and documents]
+      operationId: replaceEffectiveDocumentRevision
+      x-permissions: Admin; document-scoped; replacement becomes effective only after clean scan; preserves prior revision
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/DocumentRevisionCreate'}}}}
+      responses: {'201': {description: "New clean effective revision.", content: {application/json: {schema: {$ref: '#/components/schemas/DocumentRevision'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /documents/{documentId}/withdrawal:
+    parameters: [{name: documentId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Files and documents]
+      operationId: withdrawDocument
+      x-permissions: Admin; document-scoped; reason and expectedVersion; only after clean effective replacement exists
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/DocumentWithdrawal'}}}}
+      responses: {'200': {description: "Withdrawn; history retained.", content: {application/json: {schema: {$ref: '#/components/schemas/Document'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: listOwnNotifications
+      x-permissions: Any authenticated account; own notifications only
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}, {name: unread, in: query, schema: {type: boolean}}]
+      responses: {'200': {$ref: '#/components/responses/NotificationPage'}, '401': {$ref: '#/components/responses/Unauthorized'}}
+  /notifications/{notificationId}/read:
+    parameters: [{name: notificationId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      x-permissions: Notification recipient only
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      responses: {'204': {description: "Marked read."}, '401': {$ref: '#/components/responses/Unauthorized'}, '404': {$ref: '#/components/responses/NotFound'}}
+  /admin/notifications/{deliveryId}/retry:
+    parameters: [{name: deliveryId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}]
+    post:
+      tags: [Notifications]
+      operationId: retryNotificationDelivery
+      x-permissions: Admin; delivery-scoped; only exhausted or failed delivery; recipient and reminder cycle revalidated
+      parameters: [{$ref: '#/components/parameters/CsrfHeader'}]
+      responses: {'202': {description: "Retry scheduled; ambiguous provider delivery may duplicate.", content: {application/json: {schema: {$ref: '#/components/schemas/OperationAccepted'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /admin/dashboard:
+    get:
+      tags: [Administration]
+      operationId: getAdminDashboard
+      x-permissions: Admin; hospital-wide aggregates; no report photos or unrestricted report contents
+      parameters: [{name: from, in: query, schema: {type: string, format: date}}, {name: to, in: query, schema: {type: string, format: date}}, {name: staseId, in: query, schema: {$ref: '#/components/schemas/UUID'}}]
+      responses: {'200': {description: "Dashboard counts and exception summaries.", content: {application/json: {schema: {$ref: '#/components/schemas/Dashboard'}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+  /admin/audit-events:
+    get:
+      tags: [Administration]
+      operationId: listAuditEvents
+      x-permissions: Admin; hospital-wide audit; sensitive values redacted
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/PageSize'}, {name: from, in: query, schema: {type: string, format: date-time}}, {name: to, in: query, schema: {type: string, format: date-time}}, {name: actorId, in: query, schema: {$ref: '#/components/schemas/UUID'}}, {name: resourceType, in: query, schema: {type: string, enum: [account, asset, report, loan, schedule, document, vendorService]}}]
+      responses: {'200': {$ref: '#/components/responses/AuditPage'}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+  /admin/exports/{dataset}:
+    parameters: [{name: dataset, in: path, required: true, schema: {type: string, enum: [assets, reports, loans, schedules, schedule-results]}}]
+    get:
+      tags: [Administration]
+      operationId: exportAuthorizedCsv
+      x-permissions: Admin; hospital-wide; filters restricted; formula-leading cells neutralized; no secret fields
+      parameters: [{name: from, in: query, schema: {type: string, format: date}}, {name: to, in: query, schema: {type: string, format: date}}, {name: staseId, in: query, schema: {$ref: '#/components/schemas/UUID'}}, {name: status, in: query, schema: {type: string, maxLength: 40}}]
+      responses: {'200': {description: "UTF-8 CSV attachment with formula-safe cells.", headers: {Content-Type: {schema: {type: string}, example: text/csv; charset=utf-8}, Content-Disposition: {schema: {type: string}}, Cache-Control: {schema: {type: string}, example: no-store}}, content: {'text/csv': {schema: {type: string, format: binary}}}}, '401': {$ref: '#/components/responses/Unauthorized'}, '403': {$ref: '#/components/responses/Forbidden'}}
+components:
+  securitySchemes:
+    sessionCookie: {type: apiKey, in: cookie, name: __Host-simrs_session, description: "Opaque server session; Secure, HttpOnly, SameSite=Lax, Path=/; no bearer token."}
+  parameters:
+    CsrfHeader: {name: X-CSRF-Token, in: header, required: true, schema: {type: string, minLength: 32}, description: "Synchronizer token bound to current session; writes also validate Origin."}
+    OriginHeader: {name: Origin, in: header, required: true, schema: {type: string, format: uri}, description: "Must match the configured application origin."}
+    Page: {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}, description: "One-based offset page; stable ordering by createdAt then id."}
+    PageSize: {name: pageSize, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+    AccountId: {name: accountId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    SubmissionId: {name: submissionId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    ReportId: {name: reportId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    AssetId: {name: assetId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    TaskId: {name: taskId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    ServiceId: {name: serviceId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    ScheduleId: {name: scheduleId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    LoanId: {name: loanId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+    FileId: {name: fileId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+  requestBodies:
+    Register:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Register'}
+          examples: {registration: {value: {employeeNumber: 'EMP-0042', activationCode: 'synthetic-code', username: 'clinician.demo', phone: '+10000000000', email: demo@example.invalid, password: 'Synthetic passphrase 42', passwordConfirmation: 'Synthetic passphrase 42', captchaToken: 'synthetic-captcha'}}}
+  responses:
+    AccountCreated: {description: "Account activated.", content: {application/json: {schema: {$ref: '#/components/schemas/Account'}}}}
+    AccountPage: {description: "Account page.", content: {application/json: {schema: {$ref: '#/components/schemas/AccountPage'}}}}
+    SubmissionPage: {description: "Submission page.", content: {application/json: {schema: {$ref: '#/components/schemas/SubmissionPage'}}}}
+    ReportPage: {description: "Authorized report page.", content: {application/json: {schema: {$ref: '#/components/schemas/ReportPage'}}}}
+    AssetPage: {description: "Asset page.", content: {application/json: {schema: {$ref: '#/components/schemas/AssetPage'}}}}
+    StasePage: {description: "Stase page.", content: {application/json: {schema: {$ref: '#/components/schemas/OrganizationPage'}}}}
+    BuildingPage: {description: "Building page.", content: {application/json: {schema: {$ref: '#/components/schemas/OrganizationPage'}}}}
+    FloorPage: {description: "Floor page.", content: {application/json: {schema: {$ref: '#/components/schemas/FloorPage'}}}}
+    RoomPage: {description: "Room page.", content: {application/json: {schema: {$ref: '#/components/schemas/RoomPage'}}}}
+    VendorPage: {description: "Vendor page.", content: {application/json: {schema: {$ref: '#/components/schemas/VendorPage'}}}}
+    VendorServicePage: {description: "Vendor service page.", content: {application/json: {schema: {$ref: '#/components/schemas/VendorServicePage'}}}}
+    SchedulePage: {description: "Schedule page.", content: {application/json: {schema: {$ref: '#/components/schemas/SchedulePage'}}}}
+    LoanPage: {description: "Loan page.", content: {application/json: {schema: {$ref: '#/components/schemas/LoanPage'}}}}
+    DocumentPage: {description: "Document page.", content: {application/json: {schema: {$ref: '#/components/schemas/DocumentPage'}}}}
+    NotificationPage: {description: "Notification page.", content: {application/json: {schema: {$ref: '#/components/schemas/NotificationPage'}}}}
+    AuditPage: {description: "Audit page.", content: {application/json: {schema: {$ref: '#/components/schemas/AuditPage'}}}}
+    BadRequest: {description: "Malformed request.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Unauthorized: {description: "Missing, expired or invalid session.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Forbidden: {description: "Authenticated but forbidden or stale CSRF/origin.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    NotFound: {description: "Resource absent or not accessible.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Conflict: {description: "State, version, idempotency or unique-resource conflict.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Validation: {description: "Field or business validation failed.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    RateLimited: {description: "Request limited; retry after header.", headers: {Retry-After: {schema: {type: integer, minimum: 1}}}, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    PayloadTooLarge: {description: "File exceeds 100000000 bytes.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    UnsupportedMedia: {description: "MIME or detected content is not allowed.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Unavailable: {description: "Required dependency unavailable; no successful state asserted.", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+  schemas:
+    UUID: {type: string, format: uuid}
+    Timestamp: {type: string, format: date-time, description: "UTC RFC3339 timestamp"}
+    Version: {type: integer, format: int64, minimum: 1}
+    Fitness: {type: string, enum: [not_assessed, fit, unfit]}
+    ReportStatus: {type: string, enum: [new, reviewed, assigned, under_repair, awaiting_followup, completed, rejected, duplicate]}
+    LoanState: {type: string, enum: [pending_unit, pending_final, reserved, active, loss_pending, returned, loss_settled, rejected, cancelled]}
+    ErrorEnvelope:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, details, requestId]
+          properties:
+            code: {type: string, example: VERSION_CONFLICT}
+            message: {type: string, example: Record changed; reload before retrying.}
+            details: {type: array, items: {type: object, additionalProperties: true}, example: [{field: expectedVersion, currentVersion: 4}]}
+            requestId: {$ref: '#/components/schemas/UUID'}
+    Account:
+      type: object
+      additionalProperties: false
+      required: [id, employeeNumber, username, role, staseId, active, version]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        employeeNumber: {type: string}
+        username: {type: string}
+        role: {type: string, enum: [admin, technician, clinician]}
+        staseId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        active: {type: boolean}
+        email: {type: string, format: email, nullable: true}
+        phone: {type: string, nullable: true}
+        version: {$ref: '#/components/schemas/Version'}
+    AccountPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Account'}}}}
+    Register:
+      type: object
+      additionalProperties: false
+      required: [employeeNumber, activationCode, username, phone, password, passwordConfirmation, captchaToken]
+      properties:
+        employeeNumber: {type: string, minLength: 1, maxLength: 80}
+        activationCode: {type: string, minLength: 1, maxLength: 128}
+        username: {type: string, minLength: 3, maxLength: 80}
+        phone: {type: string, maxLength: 40}
+        email: {type: string, format: email, nullable: true}
+        password: {type: string, minLength: 15, maxLength: 256, description: "15–128 Unicode code points; reject longer without truncation"}
+        passwordConfirmation: {type: string, minLength: 15, maxLength: 256}
+        captchaToken: {type: string, minLength: 1}
+    Activation:
+      type: object
+      additionalProperties: false
+      required: [employeeNumber, activationCode, password]
+      properties:
+        employeeNumber: {type: string}
+        activationCode: {type: string}
+        password: {type: string, minLength: 15, maxLength: 256}
+    Login:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username: {type: string}
+        password: {type: string, minLength: 1}
+        captchaToken: {type: string, nullable: true}
+    Session:
+      type: object
+      additionalProperties: false
+      required: [account, csrfToken, idleExpiresAt, absoluteExpiresAt]
+      properties:
+        account: {$ref: '#/components/schemas/Account'}
+        csrfToken: {type: string}
+        idleExpiresAt: {$ref: '#/components/schemas/Timestamp'}
+        absoluteExpiresAt: {$ref: '#/components/schemas/Timestamp'}
+    ChangePassword:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, newPassword, newPasswordConfirmation]
+      properties:
+        currentPassword: {type: string}
+        newPassword: {type: string, minLength: 15, maxLength: 256}
+        newPasswordConfirmation: {type: string, minLength: 15, maxLength: 256}
+    QueueUnlock:
+      type: object
+      additionalProperties: false
+      required: [clientPublicKey, keyVersion]
+      properties:
+        clientPublicKey: {type: string, format: byte}
+        keyVersion: {type: integer, minimum: 1}
+    QueueKey:
+      type: object
+      additionalProperties: false
+      required: [wrappedAccountKey, keyVersion, accountId]
+      properties:
+        wrappedAccountKey: {type: string, format: byte}
+        keyVersion: {type: integer, minimum: 1}
+        accountId: {$ref: '#/components/schemas/UUID'}
+    AdminAccountCreate:
+      type: object
+      additionalProperties: false
+      required: [employeeNumber, username, role, expectedVersion]
+      properties:
+        employeeNumber: {type: string}
+        username: {type: string}
+        role: {type: string, enum: [admin, technician, clinician]}
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+    AccountUpdate:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        email: {type: string, format: email, nullable: true}
+        phone: {type: string, nullable: true}
+        active: {type: boolean}
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+    OperationAccepted: {type: object, additionalProperties: false, required: [operationId, state], properties: {operationId: {$ref: '#/components/schemas/UUID'}, state: {type: string, enum: [accepted, queued]}}}
+    PageEnvelope:
+      type: object
+      additionalProperties: false
+      required: [items, page, pageSize, total, hasMore]
+      properties:
+        items: {type: array, items: {type: object}}
+        page: {type: integer, minimum: 1}
+        pageSize: {type: integer, minimum: 1, maximum: 100}
+        total: {type: integer, minimum: 0}
+        hasMore: {type: boolean}
+        sort: {type: string, enum: [createdAt,id], example: "createdAt,id"}
+    SubmissionCreate:
+      type: object
+      additionalProperties: false
+      required: [clientSubmissionId, assetId, manifest]
+      properties:
+        clientSubmissionId: {$ref: '#/components/schemas/UUID'}
+        assetId: {$ref: '#/components/schemas/UUID'}
+        manifest: {$ref: '#/components/schemas/ReportManifest'}
+    ReportManifest:
+      type: object
+      additionalProperties: false
+      required: [type, description, photos]
+      properties:
+        type: {type: string, enum: [damage, equipment_error, other]}
+        description: {type: string, minLength: 1, maxLength: 10000}
+        relatedReportId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        photos: {type: array, maxItems: 30, items: {$ref: '#/components/schemas/ManifestPhoto'}}
+    ManifestPhoto:
+      type: object
+      additionalProperties: false
+      required: [clientItemId, filename, declaredMimeType, byteLength, sha256]
+      properties:
+        clientItemId: {$ref: '#/components/schemas/UUID'}
+        filename: {type: string, maxLength: 255}
+        declaredMimeType: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        byteLength: {type: integer, minimum: 1, maximum: 100000000}
+        sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+    Submission:
+      type: object
+      additionalProperties: false
+      required: [id, clientSubmissionId, state, manifestRevision, manifest, version, createdAt]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        clientSubmissionId: {$ref: '#/components/schemas/UUID'}
+        state: {type: string, enum: [staged, accepted]}
+        manifestRevision: {type: integer, minimum: 1}
+        manifest: {$ref: '#/components/schemas/ReportManifest'}
+        acceptedReportId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        canonicalHash: {type: string, pattern: '^[a-f0-9]{64}$', nullable: true}
+        version: {$ref: '#/components/schemas/Version'}
+        createdAt: {$ref: '#/components/schemas/Timestamp'}
+    SubmissionPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Submission'}}}}
+    SubmissionStatus:
+      type: object
+      additionalProperties: false
+      required: [clientSubmissionId, status]
+      properties:
+        clientSubmissionId: {$ref: '#/components/schemas/UUID'}
+        status: {type: string, enum: [absent, staged, accepted]}
+        submission: {allOf: [{$ref: '#/components/schemas/Submission'}], nullable: true}
+        acceptedReportId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        canonicalHash: {type: string, pattern: '^[a-f0-9]{64}$', nullable: true}
+    SubmissionReplace:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, expectedManifestRevision, manifest]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        expectedManifestRevision: {type: integer, minimum: 1}
+        manifest: {$ref: '#/components/schemas/ReportManifest'}
+    FileIntent:
+      type: object
+      additionalProperties: false
+      required: [clientItemId, filename, mimeType, byteLength, sha256, manifestRevision]
+      properties:
+        clientItemId: {$ref: '#/components/schemas/UUID'}
+        filename: {type: string, maxLength: 255}
+        mimeType: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        byteLength: {type: integer, minimum: 1, maximum: 100000000}
+        sha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        manifestRevision: {type: integer, minimum: 1}
+    UploadIntent:
+      type: object
+      additionalProperties: false
+      required: [uploadId, uploadPath, maxBytes, state]
+      properties:
+        uploadId: {$ref: '#/components/schemas/UUID'}
+        uploadPath: {type: string, description: "Relative authenticated API route; not a public or static storage URL."}
+        maxBytes: {type: integer, enum: [100000000]}
+        state: {type: string, enum: [staged, quarantined]}
+    FinalizeSubmission:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, manifestRevision, clientSubmissionId, canonicalHash]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        manifestRevision: {type: integer, minimum: 1}
+        clientSubmissionId: {$ref: '#/components/schemas/UUID'}
+        canonicalHash: {type: string, pattern: '^[a-f0-9]{64}$'}
+    AcceptedReport:
+      type: object
+      additionalProperties: false
+      required: [acceptedReportId, clientSubmissionId, canonicalHash, acceptedAt]
+      properties:
+        acceptedReportId: {$ref: '#/components/schemas/UUID'}
+        clientSubmissionId: {$ref: '#/components/schemas/UUID'}
+        canonicalHash: {type: string, pattern: '^[a-f0-9]{64}$'}
+        acceptedAt: {$ref: '#/components/schemas/Timestamp'}
+        report: {$ref: '#/components/schemas/Report'}
+    ReportCreate:
+      allOf:
+        - {$ref: '#/components/schemas/ReportManifest'}
+        - type: object
+          required: [assetId]
+          properties: {assetId: {$ref: '#/components/schemas/UUID'}}
+    Report:
+      type: object
+      additionalProperties: false
+      required: [id, assetId, reporterId, type, description, status, priority, version, createdAt, photos, effectivePrimaryStatus]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        assetId: {$ref: '#/components/schemas/UUID'}
+        reporterId: {$ref: '#/components/schemas/UUID'}
+        type: {type: string, enum: [damage, equipment_error, other]}
+        description: {type: string}
+        status: {$ref: '#/components/schemas/ReportStatus'}
+        priority: {type: string, enum: [low, medium, high, critical], nullable: true}
+        assigneeId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        primaryReportId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        effectivePrimaryStatus: {allOf: [{$ref: '#/components/schemas/ReportStatus'}], nullable: true, description: "For duplicate rows, current effective status inherited from primary; duplicate row remains duplicate."}
+        version: {$ref: '#/components/schemas/Version'}
+        createdAt: {$ref: '#/components/schemas/Timestamp'}
+        photos: {type: array, items: {$ref: '#/components/schemas/FileRecord'}, description: "Only ACL-authorized photo metadata; URLs omitted."}
+    ReportPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Report'}}}}
+    ReportReview:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, priority, assigneeId]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        priority: {type: string, enum: [low, medium, high, critical]}
+        assigneeId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+    Reassign:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, assigneeId, reason]
+      properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, assigneeId: {$ref: '#/components/schemas/UUID'}, reason: {type: string, minLength: 1, maxLength: 2000}}
+    ReasonCommand:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, reason]
+      properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, reason: {type: string, minLength: 1, maxLength: 2000}}
+    Withdrawal:
+      type: object
+      additionalProperties: false
+      required: [id, reportId, requestedBy, reason, state, createdAt]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        reportId: {$ref: '#/components/schemas/UUID'}
+        requestedBy: {$ref: '#/components/schemas/UUID'}
+        reason: {type: string}
+        state: {type: string, enum: [pending, approved, rejected]}
+        decisionReason: {type: string, nullable: true}
+        createdAt: {$ref: '#/components/schemas/Timestamp'}
+    WithdrawalDecision:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, decision, reason]
+      properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, decision: {type: string, enum: [approve, reject]}, reason: {type: string, minLength: 1, maxLength: 2000}}
+    DuplicateAttach:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, primaryReportId, reason]
+      properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, primaryReportId: {$ref: '#/components/schemas/UUID'}, reason: {type: string, minLength: 1, maxLength: 2000}}
+    Task:
+      type: object
+      additionalProperties: false
+      required: [id, kind, status, assigneeId, version, createdAt]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        kind: {type: string, enum: [issue, maintenance, calibration, post_return]}
+        status: {type: string, enum: [pending_assignment, assigned, in_progress, awaiting_followup, completed, cancelled]}
+        assigneeId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        version: {$ref: '#/components/schemas/Version'}
+        createdAt: {$ref: '#/components/schemas/Timestamp'}
+    TaskProgress:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, status, eta, outcome]
+      properties:
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+        status: {type: string, enum: [in_progress, awaiting_followup, completed]}
+        eta: {allOf: [{$ref: '#/components/schemas/Timestamp'}], nullable: true}
+        outcome: {type: string, minLength: 1, maxLength: 10000}
+    FindingCreate:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, finding, fitness]
+      properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, finding: {type: string, minLength: 1, maxLength: 10000}, fitness: {$ref: '#/components/schemas/Fitness'}, evidenceFileIds: {type: array, items: {$ref: '#/components/schemas/UUID'}}}
+    Finding:
+      type: object
+      additionalProperties: false
+      required: [id, taskId, finding, fitness, createdAt]
+      properties: {id: {$ref: '#/components/schemas/UUID'}, taskId: {$ref: '#/components/schemas/UUID'}, finding: {type: string}, fitness: {$ref: '#/components/schemas/Fitness'}, createdAt: {$ref: '#/components/schemas/Timestamp'}}
+    AdminFollowup:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, completedAt, outcome, evidenceFileIds]
+      properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, completedAt: {$ref: '#/components/schemas/Timestamp'}, outcome: {type: string, minLength: 1, maxLength: 10000}, evidenceFileIds: {type: array, minItems: 1, items: {$ref: '#/components/schemas/UUID'}}}
+    Followup:
+      type: object
+      additionalProperties: false
+      required: [id, reportId, completedAt, recordedBy, outcome]
+      properties: {id: {$ref: '#/components/schemas/UUID'}, reportId: {$ref: '#/components/schemas/UUID'}, completedAt: {$ref: '#/components/schemas/Timestamp'}, recordedBy: {$ref: '#/components/schemas/UUID'}, outcome: {type: string}}
+    AssetCreate:
+      type: object
+      additionalProperties: false
+      required: [name, category]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 240}
+        category: {type: string, enum: [medical, supporting]}
+        legacyInventoryCode: {type: string, nullable: true}
+        brand: {type: string, nullable: true}
+        model: {type: string, nullable: true}
+        serialNumber: {type: string, nullable: true}
+        responsibleUnitId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        usingUnitId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        roomId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        vendorId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        procurementDate: {type: string, format: date, nullable: true}
+    AssetUpdate:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 240}
+        legacyInventoryCode: {type: string, nullable: true}
+        brand: {type: string, nullable: true}
+        model: {type: string, nullable: true}
+        serialNumber: {type: string, nullable: true}
+        responsibleUnitId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        usingUnitId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        roomId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        vendorId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        procurementDate: {type: string, format: date, nullable: true}
+        expectedVersion: {$ref: '#/components/schemas/Version'}
+    LifecycleChange:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, lifecycle, reason]
+      properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, lifecycle: {type: string, enum: [active, inactive, disposed]}, reason: {type: string, minLength: 1, maxLength: 2000}, evidenceFileIds: {type: array, items: {$ref: '#/components/schemas/UUID'}}}
+    Asset:
+      type: object
+      additionalProperties: false
+      required: [id, name, category, lifecycle, fitness, version, createdAt]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        name: {type: string}
+        category: {type: string, enum: [medical, supporting]}
+        legacyInventoryCode: {type: string, nullable: true}
+        brand: {type: string, nullable: true}
+        model: {type: string, nullable: true}
+        serialNumber: {type: string, nullable: true}
+        lifecycle: {type: string, enum: [active, inactive, disposed]}
+        responsibleUnitId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        usingUnitId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        roomId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        vendorId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}
+        procurementDate: {type: string, format: date, nullable: true}
+        fitness: {$ref: '#/components/schemas/Fitness'}
+        version: {$ref: '#/components/schemas/Version'}
+        createdAt: {$ref: '#/components/schemas/Timestamp'}
+    AssetPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Asset'}}}}
+    QrPayload: {type: object, additionalProperties: false, required: [assetId], properties: {assetId: {$ref: '#/components/schemas/UUID'}}}
+    HistoryPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/HistoryEvent'}}}}
+    HistoryEvent: {type: object, additionalProperties: false, required: [id, occurredAt, kind, summary], properties: {id: {$ref: '#/components/schemas/UUID'}, occurredAt: {$ref: '#/components/schemas/Timestamp'}, kind: {type: string}, summary: {type: string}, reportId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}}}
+    NamedCreate: {type: object, additionalProperties: false, required: [name], properties: {name: {type: string, minLength: 1, maxLength: 160}, code: {type: string, nullable: true}}}
+    NamedUpdate: {type: object, additionalProperties: false, required: [expectedVersion], properties: {name: {type: string, minLength: 1, maxLength: 160}, code: {type: string, nullable: true}, active: {type: boolean}, expectedVersion: {$ref: '#/components/schemas/Version'}}}
+    OrganizationUnit: {type: object, additionalProperties: false, required: [id, name, active, version], properties: {id: {$ref: '#/components/schemas/UUID'}, name: {type: string}, code: {type: string, nullable: true}, active: {type: boolean}, version: {$ref: '#/components/schemas/Version'}}}
+    OrganizationPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/OrganizationUnit'}}}}
+    FloorCreate: {type: object, additionalProperties: false, required: [name], properties: {name: {type: string, minLength: 1, maxLength: 160}, code: {type: string, nullable: true}}}
+    Floor: {type: object, additionalProperties: false, required: [id, buildingId, name, active, version], properties: {id: {$ref: '#/components/schemas/UUID'}, buildingId: {$ref: '#/components/schemas/UUID'}, name: {type: string}, code: {type: string, nullable: true}, active: {type: boolean}, version: {$ref: '#/components/schemas/Version'}}}
+    FloorPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Floor'}}}}
+    RoomCreate: {type: object, additionalProperties: false, required: [name, staseId], properties: {name: {type: string, minLength: 1, maxLength: 160}, code: {type: string, nullable: true}, staseId: {$ref: '#/components/schemas/UUID'}}}
+    RoomUpdate: {type: object, additionalProperties: false, required: [expectedVersion], properties: {name: {type: string, minLength: 1, maxLength: 160}, code: {type: string, nullable: true}, staseId: {$ref: '#/components/schemas/UUID'}, active: {type: boolean}, expectedVersion: {$ref: '#/components/schemas/Version'}}}
+    Room: {type: object, additionalProperties: false, required: [id, floorId, staseId, name, active, version], properties: {id: {$ref: '#/components/schemas/UUID'}, floorId: {$ref: '#/components/schemas/UUID'}, staseId: {$ref: '#/components/schemas/UUID'}, name: {type: string}, code: {type: string, nullable: true}, active: {type: boolean}, version: {$ref: '#/components/schemas/Version'}}}
+    RoomPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Room'}}}}
+    VendorCreate: {type: object, additionalProperties: false, required: [name], properties: {name: {type: string, minLength: 1, maxLength: 240}, phone: {type: string, nullable: true}, email: {type: string, format: email, nullable: true}, address: {type: string, nullable: true}}}
+    VendorUpdate: {type: object, additionalProperties: false, required: [expectedVersion], properties: {name: {type: string, minLength: 1, maxLength: 240}, phone: {type: string, nullable: true}, email: {type: string, format: email, nullable: true}, address: {type: string, nullable: true}, active: {type: boolean}, expectedVersion: {$ref: '#/components/schemas/Version'}}}
+    Vendor: {type: object, additionalProperties: false, required: [id, name, active, version], properties: {id: {$ref: '#/components/schemas/UUID'}, name: {type: string}, phone: {type: string, nullable: true}, email: {type: string, format: email, nullable: true}, address: {type: string, nullable: true}, active: {type: boolean}, version: {$ref: '#/components/schemas/Version'}}}
+    VendorPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Vendor'}}}}
+    VendorServiceCreate: {type: object, additionalProperties: false, required: [expectedVersion, vendorId, taskId, description, onsite], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, vendorId: {$ref: '#/components/schemas/UUID'}, taskId: {$ref: '#/components/schemas/UUID'}, description: {type: string, minLength: 1, maxLength: 5000}, onsite: {type: boolean}, evidenceFileIds: {type: array, items: {$ref: '#/components/schemas/UUID'}}}}
+    ExternalApproval: {type: object, additionalProperties: false, required: [expectedVersion, approverName, approvedAt, channel, reference], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, approverName: {type: string}, approvedAt: {$ref: '#/components/schemas/Timestamp'}, channel: {type: string, maxLength: 120}, reference: {type: string, maxLength: 240}, note: {type: string, maxLength: 2000}, evidenceFileIds: {type: array, items: {$ref: '#/components/schemas/UUID'}}}}
+    Outbound: {type: object, additionalProperties: false, required: [expectedVersion, departedAt, accountableTechnicianId, destinationDescription], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, departedAt: {$ref: '#/components/schemas/Timestamp'}, accountableTechnicianId: {$ref: '#/components/schemas/UUID'}, destinationDescription: {type: string, maxLength: 500}, note: {type: string, nullable: true}}}
+    ServiceReturn: {type: object, additionalProperties: false, required: [expectedVersion, returnedAt, actualLocation], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, returnedAt: {$ref: '#/components/schemas/Timestamp'}, actualLocation: {type: string, maxLength: 500}, note: {type: string, nullable: true}}}
+    OutboundCorrection: {type: object, additionalProperties: false, required: [expectedVersion, reason, actualLocation], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, reason: {type: string, minLength: 1}, actualLocation: {type: string, maxLength: 500}}}
+    VendorService: {type: object, additionalProperties: false, required: [id, assetId, vendorId, taskId, state, onsite, version], properties: {id: {$ref: '#/components/schemas/UUID'}, assetId: {$ref: '#/components/schemas/UUID'}, vendorId: {$ref: '#/components/schemas/UUID'}, taskId: {$ref: '#/components/schemas/UUID'}, state: {type: string, enum: [requested, approved, outbound, returned, cancelled]}, onsite: {type: boolean}, outboundAt: {allOf: [{$ref: '#/components/schemas/Timestamp'}], nullable: true}, returnedAt: {allOf: [{$ref: '#/components/schemas/Timestamp'}], nullable: true}, version: {$ref: '#/components/schemas/Version'}}}
+    VendorServicePage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/VendorService'}}}}
+    ScheduleCreate: {type: object, additionalProperties: false, required: [expectedVersion, kind, intervalCount, intervalUnit, dueDate, responsibleTechnicianId, sourceReference, evidenceFileIds], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, kind: {type: string, enum: [maintenance, calibration]}, intervalCount: {type: integer, minimum: 1}, intervalUnit: {type: string, enum: [days, months]}, dueDate: {type: string, format: date}, responsibleTechnicianId: {$ref: '#/components/schemas/UUID'}, sourceReference: {type: string, minLength: 1, maxLength: 500}, evidenceFileIds: {type: array, minItems: 1, items: {$ref: '#/components/schemas/UUID'}}, certificateValidThrough: {type: string, format: date, nullable: true}, blockWhenOverdue: {type: boolean}}}
+    ScheduleProposal: {type: object, additionalProperties: false, required: [expectedVersion, changes, reason, evidenceFileIds], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, changes: {type: object, additionalProperties: false, minProperties: 1, properties: {intervalCount: {type: integer, minimum: 1}, intervalUnit: {type: string, enum: [days, months]}, dueDate: {type: string, format: date}, sourceReference: {type: string}, responsibleTechnicianId: {$ref: '#/components/schemas/UUID'}, deactivate: {type: boolean}, blockWhenOverdue: {type: boolean}}}, reason: {type: string, minLength: 1, maxLength: 3000}, evidenceFileIds: {type: array, minItems: 1, items: {$ref: '#/components/schemas/UUID'}}}}
+    Proposal: {type: object, additionalProperties: false, required: [id, scheduleId, state, proposedChanges, version], properties: {id: {$ref: '#/components/schemas/UUID'}, scheduleId: {$ref: '#/components/schemas/UUID'}, state: {type: string, enum: [pending, approved, rejected]}, proposedChanges: {type: object, additionalProperties: true}, decisionReason: {type: string, nullable: true}, version: {$ref: '#/components/schemas/Version'}}}
+    ProposalDecision: {type: object, additionalProperties: false, required: [expectedVersion, decision, reason, evidenceFileIds], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, decision: {type: string, enum: [approve, reject]}, reason: {type: string, minLength: 1, maxLength: 3000}, evidenceFileIds: {type: array, items: {$ref: '#/components/schemas/UUID'}}}}
+    Schedule: {type: object, additionalProperties: false, required: [id, assetId, kind, state, intervalCount, intervalUnit, dueDate, responsibleTechnicianId, version], properties: {id: {$ref: '#/components/schemas/UUID'}, assetId: {$ref: '#/components/schemas/UUID'}, kind: {type: string, enum: [maintenance, calibration]}, state: {type: string, enum: [pending_approval, active, inactive]}, intervalCount: {type: integer, minimum: 1}, intervalUnit: {type: string, enum: [days, months]}, dueDate: {type: string, format: date}, responsibleTechnicianId: {$ref: '#/components/schemas/UUID'}, sourceReference: {type: string}, certificateValidThrough: {type: string, format: date, nullable: true}, blockWhenOverdue: {type: boolean}, version: {$ref: '#/components/schemas/Version'}}}
+    SchedulePage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Schedule'}}}}
+    ScheduleResultCreate: {type: object, additionalProperties: false, required: [expectedVersion, cycleId, taskId, performedOn, outcome, evidenceFileIds], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, cycleId: {$ref: '#/components/schemas/UUID'}, taskId: {$ref: '#/components/schemas/UUID'}, performedOn: {type: string, format: date}, outcome: {type: string, enum: [passed, failed, completed, incomplete]}, notes: {type: string, maxLength: 10000}, certificateValidThrough: {type: string, format: date, nullable: true}, evidenceFileIds: {type: array, minItems: 1, items: {$ref: '#/components/schemas/UUID'}}}}
+    ScheduleResult: {type: object, additionalProperties: false, required: [id, scheduleId, cycleId, taskId, performedOn, outcome, recordedBy], properties: {id: {$ref: '#/components/schemas/UUID'}, scheduleId: {$ref: '#/components/schemas/UUID'}, cycleId: {$ref: '#/components/schemas/UUID'}, taskId: {$ref: '#/components/schemas/UUID'}, performedOn: {type: string, format: date}, outcome: {type: string, enum: [passed, failed, completed, incomplete]}, recordedBy: {$ref: '#/components/schemas/UUID'}, certificateValidThrough: {type: string, format: date, nullable: true}}}
+    LoanRequest: {type: object, additionalProperties: false, required: [expectedVersion, borrowingUnitId, recipientId, intendedRoomId, requestedHandoverAt, dueAt, purpose], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, borrowingUnitId: {$ref: '#/components/schemas/UUID'}, recipientId: {$ref: '#/components/schemas/UUID'}, intendedRoomId: {$ref: '#/components/schemas/UUID'}, requestedHandoverAt: {$ref: '#/components/schemas/Timestamp'}, dueAt: {$ref: '#/components/schemas/Timestamp'}, purpose: {type: string, minLength: 1, maxLength: 3000}, mandateId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}}}
+    LoanDecision: {type: object, additionalProperties: false, required: [expectedVersion, decision, reason], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, decision: {type: string, enum: [approve, reject]}, reason: {type: string, minLength: 1, maxLength: 2000}}}
+    Loan: {type: object, additionalProperties: false, required: [id, assetId, requesterId, custodianId, borrowingUnitId, state, dueAt, version, createdAt], properties: {id: {$ref: '#/components/schemas/UUID'}, assetId: {$ref: '#/components/schemas/UUID'}, requesterId: {$ref: '#/components/schemas/UUID'}, custodianId: {$ref: '#/components/schemas/UUID'}, borrowingUnitId: {$ref: '#/components/schemas/UUID'}, state: {$ref: '#/components/schemas/LoanState'}, dueAt: {$ref: '#/components/schemas/Timestamp'}, overdue: {type: boolean, readOnly: true}, version: {$ref: '#/components/schemas/Version'}, createdAt: {$ref: '#/components/schemas/Timestamp'}}}
+    LoanPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Loan'}}}}
+    Handover: {type: object, additionalProperties: false, required: [expectedVersion, recipientId, destinationRoomId, actualAt, condition, dueAt], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, recipientId: {$ref: '#/components/schemas/UUID'}, destinationRoomId: {$ref: '#/components/schemas/UUID'}, actualAt: {$ref: '#/components/schemas/Timestamp'}, condition: {type: string, minLength: 1, maxLength: 2000}, dueAt: {$ref: '#/components/schemas/Timestamp'}}}
+    LoanReturn: {type: object, additionalProperties: false, required: [expectedVersion, receivedAt, actualRoomId, condition], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, receivedAt: {$ref: '#/components/schemas/Timestamp'}, actualRoomId: {$ref: '#/components/schemas/UUID'}, condition: {type: string, minLength: 1, maxLength: 3000}, assignTechnicianId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}}}
+    LoanReturnResult: {type: object, additionalProperties: false, required: [loan, inspectionTask], properties: {loan: {$ref: '#/components/schemas/Loan'}, inspectionTask: {$ref: '#/components/schemas/Task'}, damageReportId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}}}
+    ExtensionRequest: {type: object, additionalProperties: false, required: [expectedVersion, newDueAt, reason], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, newDueAt: {$ref: '#/components/schemas/Timestamp'}, reason: {type: string, minLength: 1, maxLength: 2000}}}
+    Extension: {type: object, additionalProperties: false, required: [id, loanId, newDueAt, state, version], properties: {id: {$ref: '#/components/schemas/UUID'}, loanId: {$ref: '#/components/schemas/UUID'}, newDueAt: {$ref: '#/components/schemas/Timestamp'}, state: {type: string, enum: [pending, pending_unit, pending_final, approved, rejected]}, reason: {type: string}, version: {$ref: '#/components/schemas/Version'}}}
+    ExtensionDecision: {type: object, additionalProperties: false, required: [expectedVersion, decision, reason], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, decision: {type: string, enum: [approve, reject]}, reason: {type: string, minLength: 1, maxLength: 2000}}}
+    LossSettlement: {type: object, additionalProperties: false, required: [expectedVersion, formalDecisionReference, evidenceFileIds], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, formalDecisionReference: {type: string, minLength: 1, maxLength: 500}, decisionDate: {type: string, format: date}, evidenceFileIds: {type: array, minItems: 1, items: {$ref: '#/components/schemas/UUID'}}}}
+    Rediscovery: {type: object, additionalProperties: false, required: [expectedVersion, actualRoomId, discoveredAt, reason], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, actualRoomId: {$ref: '#/components/schemas/UUID'}, discoveredAt: {$ref: '#/components/schemas/Timestamp'}, reason: {type: string, minLength: 1, maxLength: 2000}}}
+    PhotoGrantCreate: {type: object, additionalProperties: false, required: [expectedVersion, employeeId, expiresAt, reason], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, employeeId: {$ref: '#/components/schemas/UUID'}, expiresAt: {$ref: '#/components/schemas/Timestamp'}, reason: {type: string, minLength: 1, maxLength: 2000}}}
+    PhotoGrant: {type: object, additionalProperties: false, required: [id, reportId, employeeId, expiresAt, reason, revoked, version], properties: {id: {$ref: '#/components/schemas/UUID'}, reportId: {$ref: '#/components/schemas/UUID'}, employeeId: {$ref: '#/components/schemas/UUID'}, expiresAt: {$ref: '#/components/schemas/Timestamp'}, reason: {type: string}, revoked: {type: boolean}, version: {$ref: '#/components/schemas/Version'}}}
+    DocumentFileIntent: {type: object, additionalProperties: false, required: [purpose, entityId, filename, mimeType, byteLength, sha256], properties: {purpose: {type: string, enum: [document_revision, report_evidence, task_evidence, lifecycle_evidence, loan_evidence, schedule_evidence]}, entityId: {$ref: '#/components/schemas/UUID'}, filename: {type: string, maxLength: 255}, mimeType: {type: string, enum: [application/pdf, image/jpeg, image/png, image/webp]}, byteLength: {type: integer, minimum: 1, maximum: 100000000}, sha256: {type: string, pattern: '^[a-f0-9]{64}$'}}}
+    FileRecord: {type: object, additionalProperties: false, required: [id, filename, mediaType, byteLength, sha256, scanState], properties: {id: {$ref: '#/components/schemas/UUID'}, filename: {type: string}, mediaType: {type: string}, byteLength: {type: integer, minimum: 1, maximum: 100000000}, sha256: {type: string, pattern: '^[a-f0-9]{64}$'}, scanState: {type: string, enum: [staged, quarantined, clean, rejected]}, downloadPath: {type: string, nullable: true}}}
+    DocumentCreate: {type: object, additionalProperties: false, required: [expectedVersion, title, kind, uploadId, effectiveFrom], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, title: {type: string, minLength: 1, maxLength: 240}, kind: {type: string, enum: [manual, sop]}, uploadId: {$ref: '#/components/schemas/UUID'}, effectiveFrom: {type: string, format: date}}}
+    DocumentRevisionCreate: {type: object, additionalProperties: false, required: [expectedVersion, uploadId, effectiveFrom, changeNote], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, uploadId: {$ref: '#/components/schemas/UUID'}, effectiveFrom: {type: string, format: date}, changeNote: {type: string, minLength: 1, maxLength: 2000}}}
+    DocumentRevision: {type: object, additionalProperties: false, required: [id, documentId, revision, state, effectiveFrom, file, version], properties: {id: {$ref: '#/components/schemas/UUID'}, documentId: {$ref: '#/components/schemas/UUID'}, revision: {type: integer, minimum: 1}, state: {type: string, enum: [staged, effective, superseded, withdrawn]}, effectiveFrom: {type: string, format: date}, file: {$ref: '#/components/schemas/FileRecord'}, version: {$ref: '#/components/schemas/Version'}}}
+    Document: {type: object, additionalProperties: false, required: [id, assetId, title, kind, effectiveRevision, version], properties: {id: {$ref: '#/components/schemas/UUID'}, assetId: {$ref: '#/components/schemas/UUID'}, title: {type: string}, kind: {type: string, enum: [manual, sop]}, effectiveRevision: {$ref: '#/components/schemas/DocumentRevision'}, version: {$ref: '#/components/schemas/Version'}}}
+    StasePage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/OrganizationUnit'}}}}
+    BuildingPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/OrganizationUnit'}}}}
+    DocumentPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Document'}}}}
+    NotificationPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/Notification'}}}}
+    AuditPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}}}
+    DocumentWithdrawal: {"type":"object","additionalProperties":false,"required":["expectedVersion","replacementRevisionId","reason"],"properties":{"expectedVersion":{"$ref":"#/components/schemas/Version"},"replacementRevisionId":{"$ref":"#/components/schemas/UUID"},"reason":{"type":"string","minLength":1,"maxLength":2000}}}
+    Dashboard: {"type":"object","additionalProperties":false,"required":["asOf","assetsByCategory","problematicAssets","underRepairAssets","dueSchedules","overdueSchedules","activeLoans","overdueLoans","pendingUnitApprovals","pendingFinalApprovals","pendingScheduleProposals","awaitingInspectionAssets"],"properties":{"asOf":{"$ref":"#/components/schemas/Timestamp"},"assetsByCategory":{"type":"object","additionalProperties":false,"required":["medical","supporting"],"properties":{"medical":{"type":"integer","minimum":0},"supporting":{"type":"integer","minimum":0}}},"problematicAssets":{"type":"integer","minimum":0},"underRepairAssets":{"type":"integer","minimum":0},"dueSchedules":{"type":"integer","minimum":0},"overdueSchedules":{"type":"integer","minimum":0},"activeLoans":{"type":"integer","minimum":0},"overdueLoans":{"type":"integer","minimum":0},"pendingUnitApprovals":{"type":"integer","minimum":0},"pendingFinalApprovals":{"type":"integer","minimum":0},"pendingScheduleProposals":{"type":"integer","minimum":0},"awaitingInspectionAssets":{"type":"integer","minimum":0}}}
+    Notification: {"type":"object","additionalProperties":false,"required":["id","kind","title","body","createdAt","readAt"],"properties":{"id":{"$ref":"#/components/schemas/UUID"},"kind":{"type":"string","enum":["new_report","task_assignment","schedule_reminder"]},"title":{"type":"string"},"body":{"type":"string"},"reportId":{"type":"string","format":"uuid","nullable":true},"taskId":{"type":"string","format":"uuid","nullable":true},"scheduleId":{"type":"string","format":"uuid","nullable":true},"createdAt":{"$ref":"#/components/schemas/Timestamp"},"readAt":{"type":"string","format":"date-time","nullable":true}}}
+    AuditEvent: {"type":"object","additionalProperties":false,"required":["id","actorAccountId","actorEmployeeId","eventType","entityType","entityId","occurredAt"],"properties":{"id":{"$ref":"#/components/schemas/UUID"},"actorAccountId":{"type":"string","format":"uuid","nullable":true},"actorEmployeeId":{"type":"string","format":"uuid","nullable":true},"eventType":{"type":"string"},"entityType":{"type":"string"},"entityId":{"$ref":"#/components/schemas/UUID"},"occurredAt":{"$ref":"#/components/schemas/Timestamp"},"requestId":{"type":"string","format":"uuid","nullable":true},"beforeSnapshot":{"type":"object","nullable":true,"additionalProperties":true,"description":"Authorized non-secret historical projection only."},"afterSnapshot":{"type":"object","nullable":true,"additionalProperties":true,"description":"Authorized non-secret historical projection only."}}}
+    TaskAssignment: {type: object, additionalProperties: false, required: [expectedVersion, technicianId, reason], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, technicianId: {$ref: '#/components/schemas/UUID'}, reason: {type: string, minLength: 1, maxLength: 2000}}}
+    HeadAppointment: {type: object, additionalProperties: false, required: [id, employeeId, scope, staseId, startsOn, endsOn, decisionReference, recordedBy, active, version], properties: {id: {$ref: '#/components/schemas/UUID'}, employeeId: {$ref: '#/components/schemas/UUID'}, scope: {type: string, enum: [head_of_stase, head_ipsrs]}, staseId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}, startsOn: {type: string, format: date}, endsOn: {type: string, format: date, nullable: true}, decisionReference: {type: string, minLength: 1, maxLength: 500}, evidenceFileIds: {type: array, items: {$ref: '#/components/schemas/UUID'}}, recordedBy: {$ref: '#/components/schemas/UUID'}, active: {type: boolean}, version: {$ref: '#/components/schemas/Version'}}}
+    AppointmentCreate: {type: object, additionalProperties: false, required: [expectedVersion, employeeId, scope, startsOn, decisionReference, evidenceFileIds], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, employeeId: {$ref: '#/components/schemas/UUID'}, scope: {type: string, enum: [head_of_stase, head_ipsrs]}, staseId: {allOf: [{$ref: '#/components/schemas/UUID'}], nullable: true}, startsOn: {type: string, format: date}, endsOn: {type: string, format: date, nullable: true}, decisionReference: {type: string, minLength: 1, maxLength: 500}, evidenceFileIds: {type: array, minItems: 1, items: {$ref: '#/components/schemas/UUID'}}}}
+    AppointmentPage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/HeadAppointment'}}}}
+    LoanMandate: {type: object, additionalProperties: false, required: [id, employeeId, staseId, startsOn, endsOn, decisionReference, recordedBy, active, version], properties: {id: {$ref: '#/components/schemas/UUID'}, employeeId: {$ref: '#/components/schemas/UUID'}, staseId: {$ref: '#/components/schemas/UUID'}, startsOn: {type: string, format: date}, endsOn: {type: string, format: date}, decisionReference: {type: string}, evidenceFileIds: {type: array, items: {$ref: '#/components/schemas/UUID'}}, recordedBy: {$ref: '#/components/schemas/UUID'}, active: {type: boolean}, version: {$ref: '#/components/schemas/Version'}}}
+    MandateCreate: {type: object, additionalProperties: false, required: [expectedVersion, employeeId, staseId, startsOn, endsOn, decisionReference, evidenceFileIds], properties: {expectedVersion: {$ref: '#/components/schemas/Version'}, employeeId: {$ref: '#/components/schemas/UUID'}, staseId: {$ref: '#/components/schemas/UUID'}, startsOn: {type: string, format: date}, endsOn: {type: string, format: date}, decisionReference: {type: string, minLength: 1, maxLength: 500}, evidenceFileIds: {type: array, minItems: 1, items: {$ref: '#/components/schemas/UUID'}}}}
+    MandatePage: {allOf: [{$ref: '#/components/schemas/PageEnvelope'}], properties: {items: {type: array, items: {$ref: '#/components/schemas/LoanMandate'}}}}

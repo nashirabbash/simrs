@@ -1,0 +1,109 @@
+<mxfile host="app.diagrams.net" type="device" agent="simrs-design">
+  <diagram id="deployment" name="Internal Fedora deployment">
+    <mxGraphModel dx="1952" dy="832" grid="1" gridSize="8" page="1" pageScale="1" pageWidth="1952" pageHeight="832" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="host-boundary" value="Fedora physical server — three rootless application containers" style="rounded=0;fillColor=none;strokeColor=#cfcfcf;dashed=1;dashPattern=6 4;fontFamily=Arial;fontSize=20;fontColor=#111111;align=left;verticalAlign=top;spacing=24;whiteSpace=wrap;html=0;" parent="1" vertex="1">
+          <mxGeometry x="288" y="32" width="1296" height="768" as="geometry" />
+        </mxCell>
+        <mxCell id="device" value="Internal-network&#10;device" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="32" y="256" width="208" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="proxy" value="Host HTTPS&#10;reverse proxy" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="352" y="256" width="208" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" value="TanStack Start&#10;container" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="688" y="112" width="208" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="Elysia API + worker&#10;container" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="688" y="320" width="208" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="PostgreSQL&#10;container" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;shape=cylinder3;size=16;" parent="1" vertex="1">
+          <mxGeometry x="1232" y="128" width="208" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="files" value="File + quarantine&#10;volume" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;shape=cylinder3;size=16;" parent="1" vertex="1">
+          <mxGeometry x="1232" y="384" width="208" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="scanner" value="Host malware&#10;scanner" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="688" y="576" width="208" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="backup" value="Host backup&#10;scheduler" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="1232" y="640" width="208" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="target" value="Separate NAS&#10;or backup media" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;shape=cylinder3;size=16;" parent="1" vertex="1">
+          <mxGeometry x="1712" y="640" width="208" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="ingress" value="One origin" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;labelWidth=96;" parent="1" edge="1" source="device" target="proxy">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <mxPoint x="0.0" y="-20.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ui-route" value="UI" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.25;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;labelWidth=32;" parent="1" edge="1" source="proxy" target="ui">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="624" y="280" />
+              <mxPoint x="624" y="160" />
+            </Array>
+            <mxPoint x="32.0" y="0.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api-route" value="API" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.75;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;labelWidth=40;" parent="1" edge="1" source="proxy" target="api">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="624" y="328" />
+              <mxPoint x="624" y="368" />
+            </Array>
+            <mxPoint x="32.0" y="-4.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="database-route" value="Private network" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.25;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;labelWidth=176;" parent="1" edge="1" source="api" target="db">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="1024" y="344" />
+              <mxPoint x="1024" y="192" />
+            </Array>
+            <mxPoint x="104.0" y="-56.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="file-route" value="Controlled access" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.75;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;labelWidth=176;" parent="1" edge="1" source="api" target="files">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="1024" y="392" />
+              <mxPoint x="1024" y="448" />
+            </Array>
+            <mxPoint x="92.0" y="-20.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="scan-route" value="Scan quarantine" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;labelWidth=160;" parent="1" edge="1" source="api" target="scanner">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <mxPoint x="96.0" y="0.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="database-backup" value="DB recovery point" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.5;entryX=1;entryY=0.25;exitPerimeter=0;entryPerimeter=0;labelWidth=144;" parent="1" edge="1" source="db" target="backup">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="1504" y="192" />
+              <mxPoint x="1504" y="664" />
+            </Array>
+            <mxPoint x="-88.0" y="148.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="file-backup" value="File recovery point" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;labelWidth=160;" parent="1" edge="1" source="files" target="backup">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <mxPoint x="-96.0" y="0.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="backup-target" value="Encrypted backup" style="edgeStyle=segmentEdgeStyle;rounded=1;arcSize=8;html=0;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;whiteSpace=wrap;spacing=4;endArrow=block;endFill=1;endSize=9;jumpStyle=arc;jumpSize=8;exitX=1;exitY=0.75;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;labelWidth=176;" parent="1" edge="1" source="backup" target="target">
+          <mxGeometry relative="1" as="geometry" x="0" y="0">
+            <Array as="points">
+              <mxPoint x="1600" y="712" />
+              <mxPoint x="1600" y="704" />
+            </Array>
+            <mxPoint x="12.0" y="-28.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

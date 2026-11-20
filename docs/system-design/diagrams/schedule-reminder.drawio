@@ -1,0 +1,142 @@
+<mxfile host="app.diagrams.net" type="device" agent="simrs-design">
+  <diagram id="schedule-reminder" name="Persistent schedules and reminders">
+    <mxGraphModel dx="1936" dy="2200" grid="1" gridSize="8" page="1" pageScale="1" pageWidth="1936" pageHeight="1424" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Persistent schedules and reminders" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=14;fillColor=#ffffff;strokeColor=#333333;spacing=8;strokeColor=none;fillColor=none;fontSize=20;fontStyle=1;align=left;" parent="1" vertex="1">
+          <mxGeometry x="16" y="20" width="1904" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="lifeline-wa" edge="1" parent="1" style="endArrow=none;dashed=1;dashPattern=6 4;strokeColor=#bdbdbd;strokeWidth=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1808" y="188" as="sourcePoint" />
+            <mxPoint x="1808" y="1392" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lifeline-worker" edge="1" parent="1" style="endArrow=none;dashed=1;dashPattern=6 4;strokeColor=#bdbdbd;strokeWidth=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1472" y="188" as="sourcePoint" />
+            <mxPoint x="1472" y="1392" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lifeline-db" edge="1" parent="1" style="endArrow=none;dashed=1;dashPattern=6 4;strokeColor=#bdbdbd;strokeWidth=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1136" y="188" as="sourcePoint" />
+            <mxPoint x="1136" y="1392" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lifeline-api" edge="1" parent="1" style="endArrow=none;dashed=1;dashPattern=6 4;strokeColor=#bdbdbd;strokeWidth=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="800" y="188" as="sourcePoint" />
+            <mxPoint x="800" y="1392" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lifeline-admin" edge="1" parent="1" style="endArrow=none;dashed=1;dashPattern=6 4;strokeColor=#bdbdbd;strokeWidth=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="464" y="188" as="sourcePoint" />
+            <mxPoint x="464" y="1392" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lifeline-tech" edge="1" parent="1" style="endArrow=none;dashed=1;dashPattern=6 4;strokeColor=#bdbdbd;strokeWidth=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="128" y="188" as="sourcePoint" />
+            <mxPoint x="128" y="1392" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="tech" value="Technician" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="16" y="100" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="admin" value="Admin" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="352" y="100" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="Elysia API" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="688" y="100" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="PostgreSQL" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="1024" y="100" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="worker" value="Elysia worker" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="1360" y="100" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="wa" value="WhatsApp API" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontColor=#111111;fillColor=#f1f1f1;strokeColor=#cfcfcf;strokeWidth=1.2;rounded=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="1696" y="100" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="message-0" value="Record result or propose obligation change" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=632;spacing=4;endArrow=block;endFill=1;endSize=8;">
+          <mxGeometry relative="1" x="0" y="20.0" as="geometry">
+            <mxPoint x="128" y="268" as="sourcePoint" />
+            <mxPoint x="800" y="268" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message-1" value="Record result or save proposal and audit, keeping current obligation active" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;">
+          <mxGeometry relative="1" x="0" y="44.0" as="geometry">
+            <mxPoint x="800" y="384" as="sourcePoint" />
+            <mxPoint x="1136" y="384" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="frame-2" value="" style="rounded=0;fillColor=none;strokeColor=#cfcfcf;dashed=1;dashPattern=6 4;" parent="1" vertex="1">
+          <mxGeometry x="16" y="408" width="1904" height="224" as="geometry" />
+        </mxCell>
+        <mxCell id="frame-caption-2" value="OPT — Obligation change proposal" style="shape=text;fillColor=#ffffff;strokeColor=none;fontFamily=Arial;fontSize=16;fontColor=#111111;align=left;whiteSpace=wrap;html=0;spacing=4;" parent="1" vertex="1">
+          <mxGeometry x="28" y="416" width="1880" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="message-3" value="Verify evidence and approve or reject" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;">
+          <mxGeometry relative="1" x="0" y="20.0" as="geometry">
+            <mxPoint x="464" y="500" as="sourcePoint" />
+            <mxPoint x="800" y="500" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message-4" value="Record decision and effective schedule" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;">
+          <mxGeometry relative="1" x="0" y="32.0" as="geometry">
+            <mxPoint x="800" y="592" as="sourcePoint" />
+            <mxPoint x="1136" y="592" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note-5" value="Verified obligations include interval, due date, source/basis, deactivation, and blocking policy" style="rounded=0;fillColor=#f7f7f7;strokeColor=#cfcfcf;fontFamily=Arial;fontSize=16;fontColor=#111111;whiteSpace=wrap;html=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="16" y="656" width="560" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="message-6" value="Claim due reminders that remain valid" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;">
+          <mxGeometry relative="1" x="0" y="-20.0" as="geometry">
+            <mxPoint x="1472" y="788" as="sourcePoint" />
+            <mxPoint x="1136" y="788" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message-7" value="Schedule, recipients, reminder identity" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;dashed=1;dashPattern=6 4;">
+          <mxGeometry relative="1" x="0" y="32.0" as="geometry">
+            <mxPoint x="1136" y="880" as="sourcePoint" />
+            <mxPoint x="1472" y="880" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message-8" value="Save unique in-app reminder and WhatsApp delivery job" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;">
+          <mxGeometry relative="1" x="0" y="-32.0" as="geometry">
+            <mxPoint x="1472" y="972" as="sourcePoint" />
+            <mxPoint x="1136" y="972" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message-9" value="Send reminder" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;">
+          <mxGeometry relative="1" x="0" y="20.0" as="geometry">
+            <mxPoint x="1472" y="1040" as="sourcePoint" />
+            <mxPoint x="1808" y="1040" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message-10" value="Provider-supported outcome" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;dashed=1;dashPattern=6 4;">
+          <mxGeometry relative="1" x="0" y="-20.0" as="geometry">
+            <mxPoint x="1808" y="1108" as="sourcePoint" />
+            <mxPoint x="1472" y="1108" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message-11" value="Record delivery outcome" edge="1" parent="1" style="html=0;whiteSpace=wrap;fontFamily=Arial;fontSize=16;fontColor=#111111;strokeColor=#707070;strokeWidth=1.2;labelBackgroundColor=#ffffff;labelWidth=296;spacing=4;endArrow=block;endFill=1;endSize=8;">
+          <mxGeometry relative="1" x="0" y="-20.0" as="geometry">
+            <mxPoint x="1472" y="1176" as="sourcePoint" />
+            <mxPoint x="1136" y="1176" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note-12" value="Recipients are responsible technician and admin. H-30, -15, -7, -5, -3, -1, 0, then every 7 days overdue" style="rounded=0;fillColor=#f7f7f7;strokeColor=#cfcfcf;fontFamily=Arial;fontSize=16;fontColor=#111111;whiteSpace=wrap;html=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="1024" y="1208" width="560" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="note-13" value="Outage catch-up sends only latest relevant reminder" style="rounded=0;fillColor=#f7f7f7;strokeColor=#cfcfcf;fontFamily=Arial;fontSize=16;fontColor=#111111;whiteSpace=wrap;html=0;spacing=12;" parent="1" vertex="1">
+          <mxGeometry x="1360" y="1304" width="560" height="48" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

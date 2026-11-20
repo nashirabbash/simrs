@@ -1,0 +1,213 @@
+<mxfile host="app.diagrams.net" type="device" agent="simrs-design">
+  <diagram id="loan-approval" name="Approval and handover">
+    <mxGraphModel dx="1200" dy="880" grid="1" gridSize="4" page="1" pageScale="1" pageWidth="1368.0" pageHeight="1016.0" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Loan approval and exclusive reservation" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fillColor=none;strokeColor=none;spacing=8;fontStyle=1;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="32" y="16" width="1304.0" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="start" value="" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#111111;strokeColor=#111111;spacing=8;shape=ellipse;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="256.0" y="96" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="pending_unit" value="pending_unit" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="156" y="176" width="224" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="pending_final" value="pending_final" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="156" y="396" width="224" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="reserved" value="reserved" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="616" y="396" width="216" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="active" value="active" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="616" y="688" width="216" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="rejected" value="rejected" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="1120" y="176" width="216" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="cancelled" value="cancelled" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="1120" y="688" width="216" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="start_unit" value="Unit stage required" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.4;entryX=0.0;entryY=0.4444444444444444;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.4;entryX=0.0;entryY=0.4444444444444444;labelWidth=144;whiteSpace=wrap;exitX=0.3333333333333333;exitY=1.0;entryX=0.5178571428571429;entryY=0.0;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="start" target="pending_unit">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="264" y="144" />
+              <mxPoint x="272" y="144" />
+              <mxPoint x="272" y="152" />
+            </Array>
+            <mxPoint x="-92.5" y="0.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="start_final" value="No unit stage" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.8;entryX=0.0;entryY=0.4444444444444444;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=0.4;exitY=1.0;entryX=0.3392857142857143;entryY=0.0;labelWidth=144;whiteSpace=wrap;exitX=0.6666666666666666;exitY=1.0;entryX=0.3392857142857143;entryY=0.0;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="start" target="pending_final">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="272" y="144" />
+              <mxPoint x="408" y="144" />
+              <mxPoint x="408" y="368" />
+              <mxPoint x="232" y="368" />
+            </Array>
+            <mxPoint x="62.5" y="-22.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="unit_approve" value="Unit head approves" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=0.48214285714285715;exitY=1.0;entryX=0.48214285714285715;entryY=0.0;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=0.5178571428571429;exitY=1.0;entryX=0.6607142857142857;entryY=0.0;labelWidth=144;whiteSpace=wrap;exitX=0.5178571428571429;exitY=1.0;entryX=0.6607142857142857;entryY=0.0;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="pending_unit" target="pending_final">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="272" y="272" />
+              <mxPoint x="304" y="272" />
+              <mxPoint x="304" y="368" />
+            </Array>
+            <mxPoint x="-85.0" y="14.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="final_approve" value="Final approval&#10;[G-LOAN]" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.2222222222222222;entryX=0.0;entryY=0.4444444444444444;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.2777777777777778;entryX=0.0;entryY=0.5;labelWidth=144;whiteSpace=wrap;exitX=1.0;exitY=0.2777777777777778;entryX=0.0;entryY=0.5;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="pending_final" target="reserved">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="400" y="416" />
+              <mxPoint x="592" y="416" />
+              <mxPoint x="592" y="432" />
+            </Array>
+            <mxPoint x="-10.0" y="-31.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="handover" value="Handover&#10;[G-LOAN]" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;labelWidth=104;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=0.48148148148148145;exitY=1.0;entryX=0.48148148148148145;entryY=0.0;labelWidth=104;whiteSpace=wrap;exitX=0.48148148148148145;exitY=1.0;entryX=0.48148148148148145;entryY=0.0;labelWidth=104;whiteSpace=wrap;" parent="1" edge="1" source="reserved" target="active">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="720" y="496" />
+              <mxPoint x="720" y="664" />
+            </Array>
+            <mxPoint x="-49.0" y="14.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="reject_unit" value="Unit rejects" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.3333333333333333;entryX=0.0;entryY=0.3333333333333333;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.3333333333333333;entryX=0.0;entryY=0.3333333333333333;labelWidth=144;whiteSpace=wrap;exitX=1.0;exitY=0.3333333333333333;entryX=0.0;entryY=0.3333333333333333;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="pending_unit" target="rejected">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="400" y="200" />
+              <mxPoint x="1096" y="200" />
+            </Array>
+            <mxPoint x="10.0" y="-21.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="reject_final" value="Final rejects" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.4444444444444444;entryX=0.0;entryY=0.6666666666666666;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.6666666666666666;labelWidth=144;whiteSpace=wrap;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.6666666666666666;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="pending_final" target="rejected">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="400" y="432" />
+              <mxPoint x="584" y="432" />
+              <mxPoint x="584" y="224" />
+              <mxPoint x="1096" y="224" />
+            </Array>
+            <mxPoint x="206.0" y="21.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cancel_unit" value="Cancel before handover" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.6666666666666666;entryX=0.0;entryY=0.2222222222222222;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.6666666666666666;entryX=0.0;entryY=0.2222222222222222;labelWidth=144;whiteSpace=wrap;exitX=1.0;exitY=0.6666666666666666;entryX=0.0;entryY=0.2222222222222222;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="pending_unit" target="cancelled">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="400" y="224" />
+              <mxPoint x="576" y="224" />
+              <mxPoint x="576" y="368" />
+              <mxPoint x="1096" y="368" />
+              <mxPoint x="1096" y="704" />
+            </Array>
+            <mxPoint x="-10.0" y="-31.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cancel_final" value="Cancel before handover" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.7777777777777778;entryX=0.0;entryY=0.5555555555555556;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.7222222222222222;entryX=0.0;entryY=0.4444444444444444;labelWidth=144;whiteSpace=wrap;exitX=1.0;exitY=0.7222222222222222;entryX=0.0;entryY=0.4444444444444444;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="pending_final" target="cancelled">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="400" y="448" />
+              <mxPoint x="592" y="448" />
+              <mxPoint x="592" y="664" />
+              <mxPoint x="1088" y="664" />
+              <mxPoint x="1088" y="720" />
+              <mxPoint x="1096" y="720" />
+            </Array>
+            <mxPoint x="-163.0" y="-108.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cancel_reserved" value="Cancel; release slot" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.4444444444444444;entryX=0.0;entryY=0.7777777777777778;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.7777777777777778;labelWidth=144;whiteSpace=wrap;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.7777777777777778;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="reserved" target="cancelled">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="856" y="432" />
+              <mxPoint x="856" y="744" />
+              <mxPoint x="1096" y="744" />
+            </Array>
+            <mxPoint x="84.0" y="-120.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="route_note" value="Using-unit change: release reservation, invalidate affected approvals, and recompute pending_unit / pending_final. Official replacement alone preserves valid decisions." style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fillColor=#f7f7f7;strokeColor=#cfcfcf;spacing=8;shape=note;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="32" y="864" width="544" height="120.0" as="geometry" />
+        </mxCell>
+        <mxCell id="authority_note" value="No self-approval. A head-of-stase requester needs the designated Head of IPSRS for final approval; skip only that requester's own unit step. Missing eligible approver means wait." style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fillColor=#f7f7f7;strokeColor=#cfcfcf;spacing=8;shape=note;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="752" y="864" width="544" height="120.0" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="loan-custody" name="Return and loss">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="4" page="1" pageScale="1" pageWidth="1360.0" pageHeight="888.0" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Custody ends by receipt or formal loss settlement" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fillColor=none;strokeColor=none;spacing=8;fontStyle=1;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="32" y="16" width="1296.0" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="active" value="active" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="92" y="196" width="200" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="loss_pending" value="loss_pending" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="600" y="196" width="224" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="returned" value="returned" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="92" y="516" width="200" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="loss_settled" value="loss_settled" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="1104" y="516" width="224" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="loss" value="Loss recorded" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.4444444444444444;entryX=0.0;entryY=0.3333333333333333;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.3888888888888889;labelWidth=144;whiteSpace=wrap;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.3888888888888889;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="active" target="loss_pending">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="320" y="232" />
+              <mxPoint x="576" y="232" />
+              <mxPoint x="576" y="224" />
+            </Array>
+            <mxPoint x="-2.0" y="-21.5" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="receive" value="Admin receives equipment" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=0.48;exitY=1.0;entryX=0.48;entryY=0.0;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;labelWidth=144;whiteSpace=wrap;exitX=0.5;exitY=1.0;entryX=0.5;entryY=0.0;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="active" target="returned">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="192" y="288" />
+              <mxPoint x="192" y="496" />
+            </Array>
+            <mxPoint x="-85.0" y="10.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="found_received" value="Recovered and received" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=0.0;exitY=0.6666666666666666;entryX=1.0;entryY=0.4444444444444444;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=0.0;exitY=0.6111111111111112;entryX=1.0;entryY=0.5;labelWidth=144;whiteSpace=wrap;exitX=0.0;exitY=0.6111111111111112;entryX=1.0;entryY=0.5;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="loss_pending" target="returned">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="576" y="240" />
+              <mxPoint x="576" y="552" />
+              <mxPoint x="320" y="552" />
+            </Array>
+            <mxPoint x="-85.0" y="-130.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="settle" value="Hospital decision + evidence" style="edgeStyle=segmentEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=24;html=0;endArrow=block;endFill=1;strokeColor=#707070;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;jumpStyle=arc;exitX=1.0;exitY=0.4444444444444444;entryX=0.0;entryY=0.4444444444444444;labelWidth=144;whiteSpace=wrap;fontColor=#111111;shadow=0;strokeWidth=1.2;arcSize=8;jumpSize=8;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;labelWidth=144;whiteSpace=wrap;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;labelWidth=144;whiteSpace=wrap;" parent="1" edge="1" source="loss_pending" target="loss_settled">
+          <mxGeometry relative="1" as="geometry" y="0" x="0">
+            <Array as="points">
+              <mxPoint x="848" y="232" />
+              <mxPoint x="1080" y="232" />
+              <mxPoint x="1080" y="552" />
+            </Array>
+            <mxPoint x="-85.0" y="116.0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="inspection_note" value="Every return closes the loan immediately and creates a required inspection. Assignment may follow. No new loan until an assigned technician establishes fitness." style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fillColor=#f7f7f7;strokeColor=#cfcfcf;spacing=8;shape=note;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="32" y="728" width="544" height="128.0" as="geometry" />
+        </mxCell>
+        <mxCell id="loss_note" value="loss_settled is not a physical return. Later rediscovery creates a new recovery event and required inspection; it never reopens the closed loan." style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fillColor=#f7f7f7;strokeColor=#cfcfcf;spacing=8;shape=note;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="752" y="728" width="544" height="128.0" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

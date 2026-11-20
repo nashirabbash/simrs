@@ -1,0 +1,103 @@
+<mxfile host="app.diagrams.net" type="device" agent="simrs-design">
+  <diagram id="final-approval" name="Final approval under current conditions">
+    <mxGraphModel dx="1240" dy="880" grid="1" gridSize="4" page="1" pageScale="1" pageWidth="1240" pageHeight="880" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="branch_frame" value="ALT [guards valid]" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=none;strokeColor=#cfcfcf;spacing=8;dashed=1;align=left;verticalAlign=top;fontStyle=1;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="16" y="344" width="1208" height="328" as="geometry" />
+        </mxCell>
+        <mxCell id="conflict_label" value="ELSE [conflict]" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fillColor=none;strokeColor=none;spacing=8;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="24" y="536" width="300" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="branch_divider" value="" style="dashed=1;endArrow=none;strokeColor=#707070;fontFamily=Arial;fontColor=#111111;shadow=0;strokeWidth=1.2;fontSize=16;labelBackgroundColor=#ffffff;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="16" y="536" as="sourcePoint" />
+            <mxPoint x="1224" y="536" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="title" value="Final approval under current conditions" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fillColor=none;strokeColor=none;spacing=8;fontStyle=1;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="32" y="12" width="1176" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="actor_actor" value="Approver" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="24" y="80" width="192" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="life_actor" value="" style="dashed=1;endArrow=none;strokeColor=#707070;fontFamily=Arial;fontColor=#111111;shadow=0;strokeWidth=1.2;fontSize=16;labelBackgroundColor=#ffffff;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="136" as="sourcePoint" />
+            <mxPoint x="120" y="748" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor_api" value="Elysia API" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="504" y="80" width="192" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="life_api" value="" style="dashed=1;endArrow=none;strokeColor=#707070;fontFamily=Arial;fontColor=#111111;shadow=0;strokeWidth=1.2;fontSize=16;labelBackgroundColor=#ffffff;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="136" as="sourcePoint" />
+            <mxPoint x="600" y="748" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="actor_db" value="PostgreSQL" style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f1f1f1;strokeColor=#cfcfcf;spacing=8;rounded=0;arcSize=12;fontColor=#111111;shadow=0;" parent="1" vertex="1">
+          <mxGeometry x="984" y="80" width="192" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="life_db" value="" style="dashed=1;endArrow=none;strokeColor=#707070;fontFamily=Arial;fontColor=#111111;shadow=0;strokeWidth=1.2;fontSize=16;labelBackgroundColor=#ffffff;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1080" y="136" as="sourcePoint" />
+            <mxPoint x="1080" y="748" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message_0" value="Final approval + expectedVersion" style="endArrow=block;endFill=1;html=0;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;strokeColor=#707070;fontColor=#111111;shadow=0;strokeWidth=1.2;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="184" as="sourcePoint" />
+            <mxPoint x="600" y="184" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message_1" value="BEGIN; lock authority, references, asset, loan" style="endArrow=block;endFill=1;html=0;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;strokeColor=#707070;fontColor=#111111;shadow=0;strokeWidth=1.2;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="248" as="sourcePoint" />
+            <mxPoint x="1080" y="248" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message_2" value="Check scope, route, G-LOAN and version" style="endArrow=block;endFill=1;html=0;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;strokeColor=#707070;fontColor=#111111;shadow=0;strokeWidth=1.2;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="312" as="sourcePoint" />
+            <mxPoint x="1080" y="312" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message_3" value="[valid] write reserved + audit + notification job" style="endArrow=block;endFill=1;html=0;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;strokeColor=#707070;fontColor=#111111;shadow=0;strokeWidth=1.2;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="376" as="sourcePoint" />
+            <mxPoint x="1080" y="376" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message_4" value="[valid] COMMIT" style="endArrow=block;endFill=1;html=0;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;strokeColor=#707070;fontColor=#111111;shadow=0;strokeWidth=1.2;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="440" as="sourcePoint" />
+            <mxPoint x="1080" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message_5" value="[valid] reservation committed" style="endArrow=block;endFill=1;html=0;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;strokeColor=#707070;dashed=1;fontColor=#111111;shadow=0;strokeWidth=1.2;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="504" as="sourcePoint" />
+            <mxPoint x="120" y="504" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message_6" value="[conflict] ROLLBACK" style="endArrow=block;endFill=1;html=0;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;strokeColor=#707070;fontColor=#111111;shadow=0;strokeWidth=1.2;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="568" as="sourcePoint" />
+            <mxPoint x="1080" y="568" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="message_7" value="[conflict] authorized explanation" style="endArrow=block;endFill=1;html=0;fontFamily=Arial;fontSize=16;labelBackgroundColor=#ffffff;strokeColor=#707070;dashed=1;fontColor=#111111;shadow=0;strokeWidth=1.2;rounded=1;arcSize=8;jumpStyle=arc;jumpSize=8;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="632" as="sourcePoint" />
+            <mxPoint x="120" y="632" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="guard_note" value="The valid and conflict messages are alternative outcomes. Authorization/reference locks precede asset locks; one unique asset slot prevents concurrent allocations." style="whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fillColor=#f7f7f7;strokeColor=#cfcfcf;spacing=8;shape=note;align=left;fontColor=#111111;shadow=0;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="32" y="768" width="1176" height="88" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
