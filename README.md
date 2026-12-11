@@ -1,87 +1,79 @@
-# SIMRS — Hospital Medical Equipment Management System
+![Junaraba logo](docs/assets/junaraba-logo.svg)
 
-A responsive web application and Progressive Web App (PWA) for centralized hospital medical and supporting equipment management. It provides a single source of truth for inventory, QR-based quick lookup, offline-capable issue reporting, maintenance and calibration tracking, equipment loans, SOPs/manuals, and audit history.
+# Junaraba
 
-> **Status:** Design baseline v0.3 — documentation and submodule workspace. Requirements and architecture documents remain drafts pending institutional validation.
+**Import medical equipment records from Excel. Scan a QR code to open a record. Update the record from your phone.**
 
----
+[![GitHub stars](https://img.shields.io/github/stars/nashirabbash/simrs?style=flat-square&logo=github&label=Stars)](https://github.com/nashirabbash/simrs/stargazers)
+[![Web: TanStack Start](https://img.shields.io/badge/Web-TanStack%20Start-2563eb?style=flat-square)](https://github.com/nashirabbash/simrs-web#readme)
+[![API: Elysia](https://img.shields.io/badge/API-Elysia-7c3aed?style=flat-square)](https://github.com/nashirabbash/simrs-be#readme)
 
-## Key Features
+[![Open Junaraba](https://img.shields.io/badge/Open%20Junaraba-2563eb?style=for-the-badge)](https://junaraba.tech/)
+[![View demo](https://img.shields.io/badge/View%20demo-c2410c?style=for-the-badge)](docs/assets/junaraba-demo.gif)
+[![Run locally](https://img.shields.io/badge/Run%20locally-24292f?style=for-the-badge)](#local-development)
 
-- **Centralized Equipment Inventory & QR Lookup:** Track medical and supporting equipment across buildings, floors, rooms, and organizational units (*stase*), with mobile QR scanning for rapid access.
-- **Offline-Capable Issue Reporting:** Clinicians can view cached equipment details and queue damage or error reports offline, with encrypted local storage and automatic synchronization once connectivity returns.
-- **Technician Work & Vendor Tracking:** Assign issue reports, track repair progress, record vendor service evidence, and manage technical tasks.
-- **Maintenance & Calibration Schedules:** Plan and monitor asset-specific preventive maintenance and calibration intervals.
-- **Equipment Loans & Approvals:** Manage borrowing requests, multi-level approvals (Head of *Stase*, Admin/IPSRS), reservations, handovers, returns, and post-return technical inspections.
-- **Manuals, SOPs & Audit Trail:** Store equipment documentation and maintain traceable operational history, admin dashboards, WhatsApp assignment notifications, and CSV exports.
+![Junaraba demo: Import equipment records from Excel and update a record from a phone.](docs/assets/junaraba-demo.gif)
 
----
+## About Junaraba
 
-## Architecture & Tech Stack
+Junaraba helps hospital maintenance staff manage medical equipment records and calibration certificates. The project uses RS Jiwa Menur as a case study. Each record identifies one item of equipment.
 
-| Layer | Technology |
-| --- | --- |
-| **Frontend (`web/`)** | TanStack Start, TypeScript, PWA, TanStack Query, Axios, Zod, Redux |
-| **Backend (`be/`)** | Elysia, Bun, TypeScript, Prisma |
-| **Database** | PostgreSQL (business data, sessions, audit logs, persistent jobs) |
-| **Deployment Target** | Fedora Server, rootless Podman, systemd / Quadlet |
+## Workflow
 
----
+1. **Import equipment records.** Upload an Excel file. Review the results. Save the valid rows.
+2. **Find equipment.** Search for the equipment in the dashboard or scan its QR code. Open the equipment record.
+3. **Update the equipment record.** Use your phone to change the record. Add photos and calibration certificates to the record.
 
-## Repository Structure
+## Local development
 
-```text
-simrs/
-├── be/                     # Backend submodule (nashirabbash/simrs-be)
-├── web/                    # Frontend submodule (nashirabbash/simrs-web)
-├── docs/
-│   ├── requirements/       # PRD.md, SRS.md
-│   ├── system-design/      # architecture.md, technical-design.md, api/, database/, decisions/, diagrams/, domains/
-│   ├── agents/             # Agent workflow & issue-tracker guides
-│   └── brief-ui-ux.pdf     # UI/UX brief
-├── AGENTS.md               # Agent rules and documentation entry points
-├── CHANGELOG.md            # Repository changelog
-├── CODING_STANDARDS.md     # Lint, architecture, and runtime standards
-└── CONTEXT.md              # Canonical domain glossary
-```
+### Start the web app
 
----
-
-## Getting Started
-
-### 1. Clone with Submodules
+Install [Bun](https://bun.sh/). Then run these commands:
 
 ```bash
 git clone --recurse-submodules https://github.com/nashirabbash/simrs.git
-cd simrs
+cd simrs/web
+bun install
+bun --bun run dev
 ```
 
-If you already cloned the repository without submodules:
+Open <http://localhost:3000>. By default, the development server sends `/api` requests to `https://junaraba.tech`. Use the local API to test changes to equipment records.
 
-```bash
-git submodule update --init --recursive
-```
+### Start the local API
 
-### 2. Quality Checks
+1. Set up a PostgreSQL database and a directory that the API can write to.
+2. Set `DATABASE_URL` to the PostgreSQL connection URL. Set `SIMRS_STORAGE_DIR` to the directory path.
+3. In `be/`, run `bun install`. Then run `bun run dev`. At startup, the API creates the database schema and listens on port `3000`.
+4. In `web/rsbuild.config.ts`, set the web port to `3001`. Set the `/api` proxy target to `http://localhost:3000`.
+5. Restart the web server. Open <http://localhost:3001>.
 
-As defined in [CODING_STANDARDS.md](CODING_STANDARDS.md), run linting and type/code checks from both `be/` and `web/`:
+## Architecture
 
-```bash
-bun run lint
-bun run check
-```
+### System
 
-Use `bun run format` to format code with Prettier.
+[![System architecture: Browser, TanStack Start, Elysia API, PostgreSQL, and file storage.](docs/assets/arsitektur-sistem.png)](https://app.excalidraw.com/s/1ydeIket6km/p8bHDegkTQ)
 
----
+### Web app
+
+[![Web app architecture: Dashboard, QR scanner, equipment record, Redux Toolkit, TanStack Query, and Axios.](docs/assets/arsitektur-web.png)](https://app.excalidraw.com/s/1ydeIket6km/5YSwaM8ltdJ)
+
+### Backend
+
+[![Backend architecture: Elysia API, equipment records, Excel import and export, photos, certificates, PostgreSQL, and file storage.](docs/assets/arsitektur-backend.png)](https://app.excalidraw.com/s/1ydeIket6km/ADkXe5I5eBu)
 
 ## Documentation
 
-- **Product Requirements:** [docs/requirements/PRD.md](docs/requirements/PRD.md)
-- **Software Requirements Specification:** [docs/requirements/SRS.md](docs/requirements/SRS.md)
-- **System Architecture:** [docs/system-design/architecture.md](docs/system-design/architecture.md)
-- **Technical Design:** [docs/system-design/technical-design.md](docs/system-design/technical-design.md)
-- **API Contract:** [docs/system-design/api/openapi.yaml](docs/system-design/api/openapi.yaml)
-- **Database Design:** [docs/system-design/database](docs/system-design/database)
-- **Domain Glossary:** [CONTEXT.md](CONTEXT.md)
-- **Coding Standards:** [CODING_STANDARDS.md](CODING_STANDARDS.md)
+- [Product requirements](docs/PRD_Medical_Asset_Inventory_RS_Menur.md): User needs and proposed scope.
+- [Inventory terms](CONTEXT.md): Equipment, equipment records, inventory numbers, and serial numbers.
+- [Web app](https://github.com/nashirabbash/simrs-web#readme): TanStack Start development.
+- [API](https://github.com/nashirabbash/simrs-be#readme): Elysia development and Robot Framework tests.
+- [Coding standards](CODING_STANDARDS.md): Rules for code contributions.
+
+## Contributors
+
+[![nashirabbash](docs/assets/contributors/nashirabbash.png)](https://github.com/nashirabbash/)
+[![julsanjh](docs/assets/contributors/julsanjh.png)](https://github.com/julsanjh)
+[![BagusDananjaya](docs/assets/contributors/BagusDananjaya.png)](https://github.com/BagusDananjaya)
+[![ariqabariq](docs/assets/contributors/ariqabariq.png)](https://github.com/ariqabariq)
+[![0-Imperator-0-dot](docs/assets/contributors/0-Imperator-0-dot.png)](https://github.com/0-Imperator-0-dot)
+[![rafadhiya](docs/assets/contributors/rafadhiya.png)](https://github.com/rafadhiya)
