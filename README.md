@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/junaraba-logo.svg" alt="Junaraba logo">
+  <img src="docs/assets/junaraba-logo-white.svg" alt="Junaraba logo">
 </p>
 
 <h1 align="center">Junaraba</h1>
