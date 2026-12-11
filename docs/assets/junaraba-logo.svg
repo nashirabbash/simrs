@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 174" role="img" aria-label="Junaraba">
+  <rect width="768" height="174" fill="#fff"/>
   <g fill="none" stroke="#e4590b" stroke-width="15" stroke-linecap="round">
     <path d="M22 58V42a18 18 0 0 1 18-18h20M112 24h20a18 18 0 0 1 18 18v16M150 116v16a18 18 0 0 1-18 18h-20M60 150H40a18 18 0 0 1-18-18v-16"/>
   </g>
