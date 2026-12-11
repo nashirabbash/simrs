@@ -1,18 +1,28 @@
-![Junaraba logo](docs/assets/junaraba-logo.svg)
+<p align="center">
+  <img src="docs/assets/junaraba-logo.svg" alt="Junaraba logo">
+</p>
 
-# Junaraba
+<h1 align="center">Junaraba</h1>
 
-**Import medical equipment records from Excel. Scan a QR code to open a record. Update the record from your phone.**
+<p align="center">
+  <strong>Import medical equipment records from Excel. Scan a QR code to open a record. Update the record from your phone.</strong>
+</p>
 
-[![GitHub stars](https://img.shields.io/github/stars/nashirabbash/simrs?style=flat-square&logo=github&label=Stars)](https://github.com/nashirabbash/simrs/stargazers)
-[![Web: TanStack Start](https://img.shields.io/badge/Web-TanStack%20Start-2563eb?style=flat-square)](https://github.com/nashirabbash/simrs-web#readme)
-[![API: Elysia](https://img.shields.io/badge/API-Elysia-7c3aed?style=flat-square)](https://github.com/nashirabbash/simrs-be#readme)
+<p align="center">
+  <a href="https://github.com/nashirabbash/simrs/stargazers"><img src="https://img.shields.io/github/stars/nashirabbash/simrs?style=flat-square&amp;logo=github&amp;label=Stars" alt="GitHub stars"></a>
+  <a href="https://github.com/nashirabbash/simrs-web#readme"><img src="https://img.shields.io/badge/Web-TanStack%20Start-2563eb?style=flat-square" alt="Web: TanStack Start"></a>
+  <a href="https://github.com/nashirabbash/simrs-be#readme"><img src="https://img.shields.io/badge/API-Elysia-7c3aed?style=flat-square" alt="API: Elysia"></a>
+</p>
 
-[![Open Junaraba](https://img.shields.io/badge/Open%20Junaraba-2563eb?style=for-the-badge)](https://junaraba.tech/)
-[![View demo](https://img.shields.io/badge/View%20demo-c2410c?style=for-the-badge)](docs/assets/junaraba-demo.gif)
-[![Run locally](https://img.shields.io/badge/Run%20locally-24292f?style=for-the-badge)](#local-development)
+<p align="center">
+  <a href="https://junaraba.tech/"><img src="https://img.shields.io/badge/Open%20Junaraba-2563eb?style=for-the-badge" alt="Open Junaraba"></a>
+  <a href="docs/assets/junaraba-demo.gif"><img src="https://img.shields.io/badge/View%20demo-c2410c?style=for-the-badge" alt="View demo"></a>
+  <a href="#local-development"><img src="https://img.shields.io/badge/Run%20locally-24292f?style=for-the-badge" alt="Run locally"></a>
+</p>
 
-![Junaraba demo: Import equipment records from Excel and update a record from a phone.](docs/assets/junaraba-demo.gif)
+<p align="center">
+  <img src="docs/assets/junaraba-demo.gif" alt="Junaraba demo: Import equipment records from Excel and update a record from a phone.">
+</p>
 
 ## About Junaraba
 
